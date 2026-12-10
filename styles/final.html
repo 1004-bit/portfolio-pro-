@@ -581,6 +581,16 @@
       opacity: 0.75;
     }
 
+    .card-action {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      margin-top: 18px;
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+
     .project-details {
       display: grid;
       gap: 12px;
@@ -1482,8 +1492,8 @@
           number: '06',
           category: 'School Meal',
           title: '급식랭킹 앱',
-          status: '준비 중',
-          summary: '예전에 만든 앱의 실제 기능과 제작 과정을 확인해 정리할 예정입니다.',
+          status: '완료',
+          summary: '예전에 만든 급식랭킹 앱입니다. 상세 내용과 사진은 추후 추가합니다.',
           image: '',
           imageAlt: '',
           link: '',
@@ -1542,7 +1552,8 @@
         );
         bottom.append(
           makeElement('h3', '', project.title),
-          makeElement('p', '', project.summary)
+          makeElement('p', '', project.summary),
+          makeElement('span', 'card-action', '상세 보기 →')
         );
 
         const details = makeElement('dl', 'project-details');
@@ -1602,24 +1613,40 @@
         else dialogLink.removeAttribute('href');
 
         document.body.classList.add('dialog-open');
-        projectDialog.showModal();
+
+        try {
+          if (typeof projectDialog.showModal === 'function') {
+            projectDialog.showModal();
+          } else {
+            projectDialog.setAttribute('open', '');
+          }
+        } catch (error) {
+          projectDialog.setAttribute('open', '');
+        }
       };
 
       const closeProject = () => {
-        if (projectDialog.open) projectDialog.close();
+        if (!projectDialog.hasAttribute('open')) return;
+
+        if (typeof projectDialog.close === 'function') {
+          projectDialog.close();
+        } else {
+          projectDialog.removeAttribute('open');
+          document.body.classList.remove('dialog-open');
+          lastProjectTrigger?.focus();
+        }
       };
 
-      projectGrid.addEventListener('click', (event) => {
-        const card = event.target.closest('.project-card');
-        if (!card) return;
-        openProject(Number(card.dataset.projectIndex), card);
-      });
+      projectGrid.querySelectorAll('.project-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          openProject(Number(card.dataset.projectIndex), card);
+        });
 
-      projectGrid.addEventListener('keydown', (event) => {
-        const card = event.target.closest('.project-card');
-        if (!card || (event.key !== 'Enter' && event.key !== ' ')) return;
-        event.preventDefault();
-        openProject(Number(card.dataset.projectIndex), card);
+        card.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          openProject(Number(card.dataset.projectIndex), card);
+        });
       });
 
       dialogClose.addEventListener('click', closeProject);
