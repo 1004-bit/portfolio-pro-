@@ -1590,6 +1590,301 @@
       }
     }
 
+    /* Scroll-driven phone showcase: reference-inspired sticky interaction */
+    .phone-story {
+      position: relative;
+      height: 520vh;
+      min-height: 3900px;
+    }
+
+    .phone-story .phone-stage {
+      --story-progress: 0;
+      --phone-rx: 0deg;
+      --phone-ry: 0deg;
+      position: sticky;
+      top: 0;
+      display: grid;
+      width: 100%;
+      height: 100vh;
+      min-height: 720px;
+      grid-template-columns: minmax(0, 1fr) minmax(390px, 470px);
+      align-items: center;
+      overflow: hidden;
+      padding: clamp(32px, 5vw, 72px);
+      border-radius: 0;
+    }
+
+    .phone-story .phone-stage::before {
+      display: none;
+    }
+
+    .phone-marquee {
+      position: absolute;
+      z-index: -1;
+      top: 50%;
+      left: 0;
+      width: max-content;
+      color: rgba(255, 255, 255, 0.065);
+      font-size: clamp(120px, 20vw, 310px);
+      font-weight: 900;
+      letter-spacing: -0.08em;
+      line-height: 0.75;
+      pointer-events: none;
+      transform: translate3d(calc(-8vw - (var(--story-progress) * 24vw)), -50%, 0);
+      white-space: nowrap;
+      will-change: transform;
+    }
+
+    .phone-story .phone-copy {
+      position: relative;
+      z-index: 3;
+      align-self: center;
+      padding: 0;
+    }
+
+    .phone-active-number {
+      margin: 0 0 18px !important;
+      color: rgba(255, 255, 255, 0.42) !important;
+      font-size: 18px !important;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .phone-active-number span {
+      color: var(--lime);
+      font-size: clamp(64px, 8vw, 118px);
+      letter-spacing: -0.08em;
+      line-height: 0.8;
+    }
+
+    .phone-story .phone-copy h3 {
+      max-width: 650px;
+      min-height: 1.8em;
+      font-size: clamp(50px, 6.2vw, 92px);
+      text-wrap: balance;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .phone-story .phone-copy > p:last-of-type {
+      min-height: 3em;
+      margin-top: 24px;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .phone-copy.is-changing h3,
+    .phone-copy.is-changing > p:last-of-type {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+
+    .phone-visual {
+      position: relative;
+      z-index: 4;
+      display: grid;
+      height: min(88vh, 850px);
+      place-items: center;
+      perspective: 1400px;
+    }
+
+    .phone-story .phone-device {
+      width: min(100%, 438px);
+      justify-self: center;
+      transform: rotateX(var(--phone-rx)) rotateY(var(--phone-ry)) rotate(1deg);
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out;
+      animation: phone-float 6s ease-in-out infinite;
+      will-change: transform;
+    }
+
+    .phone-echo {
+      position: absolute;
+      z-index: -1;
+      width: min(74%, 330px);
+      height: 74%;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 54px;
+      opacity: 0.44;
+      filter: saturate(0.8);
+      pointer-events: none;
+    }
+
+    .phone-echo-left {
+      background: linear-gradient(155deg, rgba(198, 238, 114, 0.46), rgba(118, 87, 220, 0.18));
+      transform: translate(-38%, 6%) rotate(-12deg);
+      animation: echo-float-left 6s ease-in-out -3s infinite;
+    }
+
+    .phone-echo-right {
+      background: linear-gradient(155deg, rgba(142, 180, 255, 0.48), rgba(239, 166, 125, 0.2));
+      transform: translate(38%, -6%) rotate(11deg);
+      animation: echo-float-right 6s ease-in-out infinite;
+    }
+
+    .phone-story .phone-screen {
+      height: min(82vh, 790px);
+      min-height: 650px;
+      overflow: hidden;
+      padding: 14px 12px 20px;
+      scroll-snap-type: none;
+      touch-action: pan-y;
+    }
+
+    .phone-story .phone-island,
+    .phone-story .phone-bar,
+    .phone-story .phone-progress {
+      position: relative;
+      top: auto;
+    }
+
+    .phone-story .phone-intro {
+      display: flex;
+      min-height: 74px;
+      align-items: end;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 9px 14px;
+    }
+
+    .phone-story .phone-intro p {
+      flex: none;
+      margin: 0;
+    }
+
+    .phone-story .phone-intro h3 {
+      max-width: 230px;
+      margin: 0;
+      font-size: 19px;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      text-align: right;
+    }
+
+    .phone-story .project-grid {
+      position: relative;
+      display: block;
+      height: calc(100% - 152px);
+      min-height: 430px;
+      overflow: hidden;
+    }
+
+    .phone-story .project-card,
+    .phone-story .project-card:nth-child(n) {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      width: 100%;
+      min-height: 0;
+      grid-column: auto;
+      padding: clamp(22px, 4vh, 34px);
+      border-radius: 32px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(0, 110%, 0) scale(0.9) rotate(5deg);
+      transform-origin: 50% 50%;
+      transition: box-shadow 0.2s ease;
+      will-change: transform, opacity;
+    }
+
+    .phone-story .project-card.is-active {
+      pointer-events: auto;
+    }
+
+    .phone-story .project-card h3,
+    .phone-story .project-card:nth-child(3) h3,
+    .phone-story .project-card:nth-child(4) h3 {
+      font-size: clamp(32px, 5.2vh, 46px);
+    }
+
+    .phone-story .project-card:focus-visible {
+      outline: 4px solid var(--paper);
+      outline-offset: -7px;
+    }
+
+    @keyframes phone-float {
+      0%, 100% { translate: 0 0; }
+      50% { translate: 0 -12px; }
+    }
+
+    @keyframes echo-float-left {
+      0%, 100% { transform: translate(-38%, 6%) rotate(-12deg); }
+      50% { transform: translate(-34%, 2%) rotate(-9deg); }
+    }
+
+    @keyframes echo-float-right {
+      0%, 100% { transform: translate(38%, -6%) rotate(11deg); }
+      50% { transform: translate(34%, -1%) rotate(8deg); }
+    }
+
+    @media (max-width: 900px) {
+      .phone-story {
+        height: 560vh;
+        min-height: 3500px;
+      }
+
+      .phone-story .phone-stage {
+        display: grid;
+        height: 100svh;
+        min-height: 640px;
+        grid-template-columns: 1fr;
+        padding: 8px;
+        border-radius: 28px;
+      }
+
+      .phone-story .phone-copy {
+        display: none;
+      }
+
+      .phone-marquee {
+        top: 23%;
+        font-size: 35vw;
+      }
+
+      .phone-visual {
+        height: 100%;
+      }
+
+      .phone-story .phone-device {
+        width: min(100%, 430px);
+        padding: 8px;
+        border-radius: 45px;
+      }
+
+      .phone-story .phone-screen {
+        height: min(86svh, 740px);
+        min-height: 570px;
+        border-radius: 37px;
+      }
+
+      .phone-echo {
+        display: block;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .phone-story .phone-stage {
+        margin-inline: 0;
+      }
+
+      .phone-story .phone-device {
+        width: 100%;
+      }
+
+      .phone-story .phone-screen {
+        height: min(84svh, 700px);
+        min-height: 560px;
+      }
+
+      .phone-story .project-card,
+      .phone-story .project-card:nth-child(n) {
+        padding: 22px;
+      }
+
+      .phone-echo {
+        width: 68%;
+        height: 70%;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
@@ -1679,29 +1974,35 @@
           <h2>아이디어가 실제 결과물이 되는 공간</h2>
         </div>
 
-        <div class="phone-stage">
-          <div class="phone-copy">
-            <p class="phone-copy-kicker">Mobile Project Archive</p>
-            <h3>손끝으로<br>넘기는<br>6개의 기록</h3>
-            <p>마우스 휠이나 손가락 스와이프로 스마트폰 안의 프로젝트를 탐색해 보세요.</p>
-            <span class="wheel-hint" aria-hidden="true"><span class="wheel-icon"></span>화면 안에서 스크롤</span>
-          </div>
+        <div class="phone-story" id="phone-story">
+          <div class="phone-stage" id="phone-stage">
+            <div class="phone-marquee" aria-hidden="true"><span>PROJECTS · PROJECTS · PROJECTS</span></div>
 
-          <div class="phone-device">
-            <div class="phone-screen" id="project-phone" tabindex="0" aria-label="스크롤 가능한 프로젝트 스마트폰 화면">
-              <div class="phone-island" aria-hidden="true"></div>
-              <div class="phone-bar">
-                <strong>JINSU · PROJECTS</strong>
-                <span class="phone-count">06</span>
-              </div>
-              <div class="phone-progress" aria-hidden="true"><span id="phone-progress-fill"></span></div>
-              <div class="phone-intro">
-                <p>AI Project Portfolio</p>
-                <h3>만들고,<br>확인하고,<br>기록합니다.</h3>
-              </div>
-              <div class="project-grid" id="project-grid" aria-label="프로젝트 목록"></div>
-              <div class="phone-end">
-                <div><strong>계속 업데이트 중</strong><span>새 프로젝트를 하나씩 채웁니다.</span></div>
+            <div class="phone-copy">
+              <p class="phone-copy-kicker">Scroll Interaction</p>
+              <p class="phone-active-number"><span id="phone-active-number">01</span> / 06</p>
+              <h3 id="phone-active-title">뉴스 자동화 알림</h3>
+              <p id="phone-active-summary">휠을 움직이면 휴대폰 안에서 다음 프로젝트로 전환됩니다.</p>
+              <span class="wheel-hint" aria-hidden="true"><span class="wheel-icon"></span>아래로 스크롤</span>
+            </div>
+
+            <div class="phone-visual" id="phone-visual">
+              <div class="phone-echo phone-echo-left" aria-hidden="true"></div>
+              <div class="phone-echo phone-echo-right" aria-hidden="true"></div>
+              <div class="phone-device">
+                <div class="phone-screen" id="project-phone" aria-label="스크롤에 따라 전환되는 프로젝트 스마트폰 화면">
+                  <div class="phone-island" aria-hidden="true"></div>
+                  <div class="phone-bar">
+                    <strong>JINSU · PROJECTS</strong>
+                    <span class="phone-count" id="phone-count">01</span>
+                  </div>
+                  <div class="phone-progress" aria-hidden="true"><span id="phone-progress-fill"></span></div>
+                  <div class="phone-intro">
+                    <p>AI Project Portfolio</p>
+                    <h3 id="phone-project-label">01 — AUTOMATION</h3>
+                  </div>
+                  <div class="project-grid" id="project-grid" aria-label="프로젝트 목록"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -2004,22 +2305,80 @@
       const projectGrid = document.querySelector('#project-grid');
       projectGrid.replaceChildren(...PROJECTS.map(makeProjectCard));
 
+      const phoneStory = document.querySelector('#phone-story');
+      const phoneStage = document.querySelector('#phone-stage');
+      const phoneVisual = document.querySelector('#phone-visual');
       const phoneScreen = document.querySelector('#project-phone');
       const phoneProgressFill = document.querySelector('#phone-progress-fill');
-      let phoneScrollFrame = 0;
-      const updatePhoneProgress = () => {
-        const max = phoneScreen.scrollHeight - phoneScreen.clientHeight;
-        const ratio = max > 0 ? phoneScreen.scrollTop / max : 0;
-        phoneProgressFill.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
-        phoneScrollFrame = 0;
+      const phoneActiveNumber = document.querySelector('#phone-active-number');
+      const phoneActiveTitle = document.querySelector('#phone-active-title');
+      const phoneActiveSummary = document.querySelector('#phone-active-summary');
+      const phoneProjectLabel = document.querySelector('#phone-project-label');
+      const phoneCount = document.querySelector('#phone-count');
+      const phoneCopy = document.querySelector('.phone-copy');
+      const phoneCards = [...projectGrid.querySelectorAll('.project-card')];
+      let phoneStoryFrame = 0;
+      let activePhoneIndex = -1;
+      let phoneCopyTimer = 0;
+
+      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+      const setActivePhoneCopy = (index) => {
+        if (index === activePhoneIndex) return;
+        activePhoneIndex = index;
+        const project = PROJECTS[index];
+        if (!project) return;
+
+        window.clearTimeout(phoneCopyTimer);
+        phoneCopy.classList.add('is-changing');
+        phoneCopyTimer = window.setTimeout(() => {
+          phoneActiveNumber.textContent = project.number;
+          phoneActiveTitle.textContent = project.title;
+          phoneActiveSummary.textContent = project.summary;
+          phoneProjectLabel.textContent = `${project.number} — ${project.category}`;
+          phoneCount.textContent = project.number;
+          phoneCopy.classList.remove('is-changing');
+        }, 120);
       };
 
-      phoneScreen.addEventListener('scroll', () => {
-        if (phoneScrollFrame) return;
-        phoneScrollFrame = window.requestAnimationFrame(updatePhoneProgress);
-      }, { passive: true });
-      window.addEventListener('resize', updatePhoneProgress, { passive: true });
-      updatePhoneProgress();
+      const updatePhoneStory = () => {
+        const rect = phoneStory.getBoundingClientRect();
+        const travel = Math.max(1, phoneStory.offsetHeight - window.innerHeight);
+        const progress = clamp(-rect.top / travel, 0, 1);
+        const position = progress * (phoneCards.length - 1);
+        const activeIndex = clamp(Math.round(position), 0, phoneCards.length - 1);
+
+        phoneStage.style.setProperty('--story-progress', progress.toFixed(4));
+        phoneProgressFill.style.width = `${(progress * 100).toFixed(2)}%`;
+        setActivePhoneCopy(activeIndex);
+
+        phoneCards.forEach((card, index) => {
+          const delta = index - position;
+          const distance = Math.abs(delta);
+          const translateY = delta * 106;
+          const scale = Math.max(0.82, 1 - distance * 0.09);
+          const rotate = clamp(delta * 4.5, -8, 8);
+          const opacity = clamp(1 - Math.max(0, distance - 0.12) * 1.15, 0, 1);
+
+          card.style.opacity = opacity.toFixed(3);
+          card.style.zIndex = String(100 - Math.round(distance * 10));
+          card.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0) scale(${scale.toFixed(3)}) rotate(${rotate.toFixed(2)}deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))`;
+          card.classList.toggle('is-active', index === activeIndex);
+          card.setAttribute('aria-hidden', index === activeIndex ? 'false' : 'true');
+          card.tabIndex = index === activeIndex ? 0 : -1;
+        });
+
+        phoneStoryFrame = 0;
+      };
+
+      const requestPhoneStoryUpdate = () => {
+        if (phoneStoryFrame) return;
+        phoneStoryFrame = window.requestAnimationFrame(updatePhoneStory);
+      };
+
+      window.addEventListener('scroll', requestPhoneStoryUpdate, { passive: true });
+      window.addEventListener('resize', requestPhoneStoryUpdate, { passive: true });
+      updatePhoneStory();
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine)').matches;
@@ -2124,6 +2483,19 @@
         let cursorFrame = 0;
         let pointerX = -100;
         let pointerY = -100;
+
+        phoneVisual.addEventListener('pointermove', (event) => {
+          const box = phoneVisual.getBoundingClientRect();
+          const x = (event.clientX - box.left) / box.width - 0.5;
+          const y = (event.clientY - box.top) / box.height - 0.5;
+          phoneStage.style.setProperty('--phone-rx', `${(-y * 5).toFixed(2)}deg`);
+          phoneStage.style.setProperty('--phone-ry', `${(x * 7).toFixed(2)}deg`);
+        }, { passive: true });
+
+        phoneVisual.addEventListener('pointerleave', () => {
+          phoneStage.style.setProperty('--phone-rx', '0deg');
+          phoneStage.style.setProperty('--phone-ry', '0deg');
+        });
 
         document.addEventListener('pointermove', (event) => {
           if (event.pointerType && event.pointerType !== 'mouse') return;
