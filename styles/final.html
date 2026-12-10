@@ -1115,38 +1115,6 @@
       font-size: 16px;
     }
 
-    .wheel-hint {
-      display: inline-flex;
-      min-height: 44px;
-      align-items: center;
-      gap: 10px;
-      margin-top: 28px;
-      color: var(--paper);
-      font-size: 14px;
-      font-weight: 800;
-    }
-
-    .wheel-icon {
-      position: relative;
-      width: 27px;
-      height: 42px;
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      border-radius: 999px;
-    }
-
-    .wheel-icon::after {
-      position: absolute;
-      top: 8px;
-      left: 50%;
-      width: 4px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--lime);
-      content: "";
-      transform: translateX(-50%);
-      animation: wheel-dot 1.7s ease-in-out infinite;
-    }
-
     .phone-device {
       position: relative;
       width: min(100%, 438px);
@@ -1356,17 +1324,6 @@
     .phone-end span {
       font-size: 14px;
       opacity: 0.66;
-    }
-
-    @keyframes wheel-dot {
-      0%, 100% {
-        opacity: 0.35;
-        transform: translate(-50%, 0);
-      }
-      50% {
-        opacity: 1;
-        transform: translate(-50%, 13px);
-      }
     }
 
     @media (max-width: 760px) {
@@ -2089,7 +2046,7 @@
               <div class="phone-echo phone-echo-left" aria-hidden="true"></div>
               <div class="phone-echo phone-echo-right" aria-hidden="true"></div>
               <div class="phone-device">
-                <div class="phone-screen" id="project-phone" aria-label="스크롤에 따라 전환되는 프로젝트 스마트폰 화면">
+                <div class="phone-screen" id="project-phone" aria-label="프로젝트 카드 6개">
                   <div class="phone-island" aria-hidden="true"></div>
                   <div class="phone-bar">
                     <strong>JINSU · PROJECTS</strong>
@@ -2406,6 +2363,7 @@
 
       const phoneStage = document.querySelector('#phone-stage');
       const phoneVisual = document.querySelector('#phone-visual');
+      const phoneDevice = phoneVisual.querySelector('.phone-device');
       const phoneScreen = document.querySelector('#project-phone');
       const phoneProgressFill = document.querySelector('#phone-progress-fill');
       const phoneActiveNumber = document.querySelector('#phone-active-number');
@@ -2471,6 +2429,25 @@
       };
 
       phoneScreen.addEventListener('scroll', requestPhoneScrollUpdate, { passive: true });
+
+      const normalizeWheelDelta = (event, pageHeight) => {
+        if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) return event.deltaY * 18;
+        if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) return event.deltaY * pageHeight;
+        return event.deltaY;
+      };
+
+      phoneDevice.addEventListener('wheel', (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        phoneScreen.scrollTop += normalizeWheelDelta(event, phoneScreen.clientHeight);
+      }, { passive: false });
+
+      phoneStage.addEventListener('wheel', (event) => {
+        if (event.target.closest('.phone-device')) return;
+        event.preventDefault();
+        document.scrollingElement.scrollTop += normalizeWheelDelta(event, window.innerHeight);
+      }, { passive: false });
+
       window.addEventListener('resize', requestPhoneScrollUpdate, { passive: true });
       updatePhoneScroll();
 
