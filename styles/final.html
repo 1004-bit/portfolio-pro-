@@ -1872,9 +1872,9 @@
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
-      scroll-behavior: smooth;
+      scroll-behavior: auto;
       scroll-snap-type: y proximity;
-      touch-action: pan-y;
+      touch-action: pan-x pinch-zoom;
     }
 
     .phone-story .phone-island {
@@ -2437,42 +2437,60 @@
         return event.deltaY;
       };
 
+      const scrollPhoneBy = (deltaY) => {
+        const maxScroll = Math.max(0, phoneScreen.scrollHeight - phoneScreen.clientHeight);
+        phoneScreen.scrollTop = Math.min(maxScroll, Math.max(0, phoneScreen.scrollTop + deltaY));
+        requestPhoneScrollUpdate();
+      };
+
       phoneDevice.addEventListener('wheel', (event) => {
         event.preventDefault();
         event.stopPropagation();
-        phoneScreen.scrollTop += normalizeWheelDelta(event, phoneScreen.clientHeight);
+        scrollPhoneBy(normalizeWheelDelta(event, phoneScreen.clientHeight));
       }, { passive: false });
 
-      let phoneTouchY = null;
+      let phonePointerId = null;
+      let phonePointerY = 0;
+      let phonePointerMoved = false;
 
-      phoneDevice.addEventListener('touchstart', (event) => {
-        if (event.touches.length !== 1) {
-          phoneTouchY = null;
-          return;
-        }
+      phoneScreen.addEventListener('pointerdown', (event) => {
+        if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return;
+        if (event.pointerType !== 'mouse') event.preventDefault();
+        phonePointerId = event.pointerId;
+        phonePointerY = event.clientY;
+        phonePointerMoved = false;
+        phoneScreen.setPointerCapture(event.pointerId);
+      });
 
-        phoneTouchY = event.touches[0].clientY;
-      }, { passive: true });
+      phoneScreen.addEventListener('pointermove', (event) => {
+        if (event.pointerId !== phonePointerId) return;
 
-      phoneDevice.addEventListener('touchmove', (event) => {
-        if (phoneTouchY === null || event.touches.length !== 1) return;
-
-        const nextY = event.touches[0].clientY;
-        const deltaY = phoneTouchY - nextY;
-        if (Math.abs(deltaY) < 2) return;
+        const deltaY = phonePointerY - event.clientY;
+        if (Math.abs(deltaY) < 1) return;
 
         event.preventDefault();
         event.stopPropagation();
-        phoneScreen.scrollTop += deltaY;
-        phoneTouchY = nextY;
+        scrollPhoneBy(deltaY);
+        phonePointerY = event.clientY;
+        phonePointerMoved = true;
       }, { passive: false });
 
-      const finishPhoneTouch = () => {
-        phoneTouchY = null;
+      const finishPhonePointer = (event) => {
+        if (event.pointerId !== phonePointerId) return;
+        if (phoneScreen.hasPointerCapture(event.pointerId)) {
+          phoneScreen.releasePointerCapture(event.pointerId);
+        }
+        phonePointerId = null;
       };
 
-      phoneDevice.addEventListener('touchend', finishPhoneTouch, { passive: true });
-      phoneDevice.addEventListener('touchcancel', finishPhoneTouch, { passive: true });
+      phoneScreen.addEventListener('pointerup', finishPhonePointer);
+      phoneScreen.addEventListener('pointercancel', finishPhonePointer);
+      phoneScreen.addEventListener('click', (event) => {
+        if (!phonePointerMoved) return;
+        event.preventDefault();
+        event.stopPropagation();
+        phonePointerMoved = false;
+      }, true);
 
       phoneStage.addEventListener('wheel', (event) => {
         if (event.target.closest('.phone-device')) return;
@@ -2711,7 +2729,11 @@
 
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('../service-worker.js', { scope: '../' })
+          navigator.serviceWorker.register('../service-worker.js', {
+            scope: '../',
+            updateViaCache: 'none'
+          })
+            .then((registration) => registration.update())
             .catch((error) => console.warn('서비스 워커를 등록하지 못했습니다.', error));
         });
       }
