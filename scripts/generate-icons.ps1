@@ -66,5 +66,28 @@ function New-AppIcon {
 New-AppIcon -Size 180 -FileName 'apple-touch-icon.png'
 New-AppIcon -Size 192 -FileName 'app-icon-192.png'
 New-AppIcon -Size 512 -FileName 'app-icon-512.png'
+New-AppIcon -Size 32 -FileName 'favicon-32x32.png'
 
-Write-Output 'PWA icons generated: 180, 192, 512'
+$faviconPngPath = Join-Path $iconDirectory 'favicon-32x32.png'
+$faviconPath = Join-Path $projectRoot 'favicon.ico'
+$faviconBytes = [System.IO.File]::ReadAllBytes($faviconPngPath)
+$stream = [System.IO.File]::Create($faviconPath)
+$writer = [System.IO.BinaryWriter]::new($stream)
+
+$writer.Write([uint16]0)
+$writer.Write([uint16]1)
+$writer.Write([uint16]1)
+$writer.Write([byte]32)
+$writer.Write([byte]32)
+$writer.Write([byte]0)
+$writer.Write([byte]0)
+$writer.Write([uint16]1)
+$writer.Write([uint16]32)
+$writer.Write([uint32]$faviconBytes.Length)
+$writer.Write([uint32]22)
+$writer.Write($faviconBytes)
+
+$writer.Dispose()
+$stream.Dispose()
+
+Write-Output 'PWA icons and favicon generated: 32, 180, 192, 512'

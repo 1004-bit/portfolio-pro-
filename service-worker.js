@@ -1,13 +1,15 @@
-const CACHE_NAME = 'portfolio-pro-v1';
+const CACHE_NAME = 'portfolio-pro-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './styles/final.html',
   './manifest.webmanifest',
+  './favicon.ico',
   './icons/app-icon.svg',
   './icons/app-icon-192.png',
   './icons/app-icon-512.png',
   './icons/apple-touch-icon.png',
+  './icons/favicon-32x32.png',
   './data/meals.json'
 ];
 
