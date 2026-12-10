@@ -393,6 +393,10 @@
     }
 
     .project-card {
+      --tilt-x: 0deg;
+      --tilt-y: 0deg;
+      --media-x: 0px;
+      --media-y: 0px;
       position: relative;
       display: flex;
       min-height: 360px;
@@ -402,17 +406,43 @@
       padding: 28px;
       background: var(--paper);
       border: 1px solid var(--line);
-      transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.4s ease;
+      cursor: pointer;
+      outline: none;
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.42s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease;
     }
 
-    .project-card:hover {
+    .project-card:hover,
+    .project-card:focus-visible {
+      --card-lift: -10px;
       z-index: 2;
       box-shadow: 0 24px 54px rgba(28, 25, 45, 0.16);
-      transform: translateY(-10px) rotate(-0.35deg);
+    }
+
+    .project-card:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 4px;
+    }
+
+    .project-card::before {
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      content: "";
+      background: linear-gradient(180deg, rgba(23, 23, 25, 0.08), rgba(23, 23, 25, 0.68));
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .project-card.has-image::before {
+      opacity: 1;
     }
 
     .project-card::after {
       position: absolute;
+      z-index: 1;
       right: -60px;
       bottom: -70px;
       width: 190px;
@@ -425,8 +455,61 @@
       transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
-    .project-card:hover::after {
+    .project-card:hover::after,
+    .project-card:focus-visible::after {
       transform: rotate(68deg) scale(1.12);
+    }
+
+    .project-media {
+      position: absolute;
+      z-index: 0;
+      inset: -5%;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 24% 28%, rgba(255, 255, 255, 0.72) 0 7%, transparent 30%),
+        radial-gradient(circle at 74% 68%, rgba(118, 87, 220, 0.22) 0 8%, transparent 34%);
+      background-position: center;
+      background-size: cover;
+      opacity: 0.58;
+      transform: translate3d(var(--media-x), var(--media-y), 0) scale(1.03);
+      transition: opacity 0.4s ease, transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: media-breathe 7s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    .project-card.has-image .project-media {
+      opacity: 1;
+    }
+
+    .project-card:hover .project-media,
+    .project-card:focus-visible .project-media {
+      transform: translate3d(var(--media-x), var(--media-y), 0) scale(1.13);
+    }
+
+    .project-media-label {
+      display: grid;
+      width: 96px;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0.34;
+      transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+    }
+
+    .project-card:hover .project-media-label,
+    .project-card:focus-visible .project-media-label {
+      opacity: 0.7;
+      transform: rotate(12deg) scale(1.12);
+    }
+
+    .project-card.has-image {
+      color: var(--paper);
     }
 
     .project-card:nth-child(1) {
@@ -458,10 +541,17 @@
       background: var(--blue);
     }
 
+    .project-card:nth-child(6) {
+      grid-column: span 12;
+      min-height: 300px;
+      background: linear-gradient(120deg, var(--lavender-soft), var(--paper) 52%, var(--lime));
+    }
+
     .card-top,
     .card-bottom {
       position: relative;
-      z-index: 1;
+      z-index: 2;
+      transform: translateZ(36px);
     }
 
     .status {
@@ -517,6 +607,174 @@
 
     .project-detail dd {
       opacity: 0.78;
+    }
+
+    .motion-cursor {
+      position: fixed;
+      z-index: 300;
+      top: 0;
+      left: 0;
+      display: grid;
+      width: 14px;
+      height: 14px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 0;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate3d(calc(var(--cursor-x, -100px) - 50%), calc(var(--cursor-y, -100px) - 50%), 0);
+      transition: width 0.25s ease, height 0.25s ease, opacity 0.2s ease, background-color 0.25s ease;
+      will-change: transform;
+    }
+
+    .motion-cursor.is-visible {
+      opacity: 0.88;
+    }
+
+    .motion-cursor.is-active {
+      width: 72px;
+      height: 72px;
+      background: var(--violet);
+      font-size: 13px;
+    }
+
+    .project-dialog {
+      width: min(920px, calc(100% - 32px));
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-lg);
+      background: var(--paper);
+      color: var(--ink);
+      box-shadow: 0 36px 100px rgba(23, 23, 25, 0.32);
+    }
+
+    .project-dialog::backdrop {
+      background: rgba(23, 23, 25, 0.66);
+      backdrop-filter: blur(12px);
+    }
+
+    .project-dialog[open] {
+      animation: dialog-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .dialog-close {
+      position: sticky;
+      z-index: 4;
+      top: 16px;
+      float: right;
+      display: grid;
+      width: 48px;
+      height: 48px;
+      margin: 16px 16px -64px 0;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.88);
+      color: var(--ink);
+      font: inherit;
+      font-size: 22px;
+      cursor: pointer;
+      backdrop-filter: blur(12px);
+    }
+
+    .dialog-close:focus-visible {
+      outline: 3px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    .dialog-media {
+      display: grid;
+      min-height: 360px;
+      place-items: center;
+      background:
+        radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.82) 0 8%, transparent 28%),
+        linear-gradient(135deg, var(--lavender), var(--blue));
+      background-position: center;
+      background-size: cover;
+    }
+
+    .dialog-media span {
+      display: grid;
+      width: 124px;
+      aspect-ratio: 1;
+      place-items: center;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 800;
+      opacity: 0.52;
+      animation: dialog-orbit 8s linear infinite;
+    }
+
+    .dialog-content {
+      padding: 34px 40px 42px;
+    }
+
+    .dialog-kicker {
+      margin: 0 0 16px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .dialog-content h2 {
+      margin: 0;
+      font-size: clamp(38px, 7vw, 72px);
+      letter-spacing: -0.05em;
+      line-height: 0.96;
+    }
+
+    .dialog-summary {
+      max-width: 680px;
+      margin: 22px 0 0;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .dialog-details {
+      display: grid;
+      gap: 14px;
+      margin: 30px 0 0;
+      padding: 24px 0 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .dialog-details:empty {
+      display: none;
+    }
+
+    .dialog-link {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      margin-top: 28px;
+      padding: 0 20px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 15px;
+      font-weight: 800;
+      transition: transform 0.25s ease, background-color 0.25s ease;
+    }
+
+    .dialog-link:hover {
+      background: var(--violet);
+      transform: translateY(-2px);
+    }
+
+    .dialog-link[hidden] {
+      display: none;
+    }
+
+    body.dialog-open {
+      overflow: hidden;
     }
 
     .process-grid {
@@ -693,6 +951,10 @@
       transform: translateY(0) scale(1);
     }
 
+    .js .reveal-stagger.is-visible > .project-card {
+      transform: perspective(1100px) translate3d(0, var(--card-lift, 0), 0) rotateX(var(--tilt-x)) rotateY(var(--tilt-y));
+    }
+
     @keyframes intro-up {
       from {
         opacity: 0;
@@ -743,6 +1005,32 @@
       }
       50% {
         transform: translateY(3px);
+      }
+    }
+
+    @keyframes media-breathe {
+      0%, 100% {
+        background-position: 50% 50%;
+      }
+      50% {
+        background-position: 53% 47%;
+      }
+    }
+
+    @keyframes dialog-in {
+      from {
+        opacity: 0;
+        transform: translateY(32px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes dialog-orbit {
+      to {
+        transform: rotate(360deg);
       }
     }
 
@@ -905,6 +1193,22 @@
       .summary-card:hover {
         transform: none;
       }
+
+      .js .reveal-stagger.is-visible > .project-card {
+        transform: none;
+      }
+
+      .dialog-media {
+        min-height: 250px;
+      }
+
+      .dialog-content {
+        padding: 28px 22px 32px;
+      }
+
+      .motion-cursor {
+        display: none;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -925,6 +1229,14 @@
       .js .reveal-stagger > * {
         opacity: 1;
         transform: none;
+      }
+
+      .js .reveal-stagger.is-visible > .project-card {
+        transform: none;
+      }
+
+      .motion-cursor {
+        display: none;
       }
     }
   </style>
@@ -947,7 +1259,7 @@
           <a href="#learning">배운 점</a>
         </nav>
 
-        <a class="top-cta" href="#projects">프로젝트 5개</a>
+        <a class="top-cta" href="#projects">프로젝트 6개</a>
       </div>
 
       <div class="hero-content">
@@ -975,7 +1287,7 @@
         </article>
         <article class="summary-card">
           <span class="summary-label">현재 상태</span>
-          <p class="summary-value">5개 프로젝트<br>하나씩 제작 중</p>
+          <p class="summary-value">6개 프로젝트<br>하나씩 제작 중</p>
         </article>
       </section>
 
@@ -1078,6 +1390,20 @@
     </footer>
   </div>
 
+  <div class="motion-cursor" aria-hidden="true"><span>열기</span></div>
+
+  <dialog class="project-dialog" id="project-dialog" aria-labelledby="dialog-title">
+    <button class="dialog-close" type="button" aria-label="프로젝트 상세창 닫기">×</button>
+    <div class="dialog-media" id="dialog-media"><span>IMAGE</span></div>
+    <div class="dialog-content">
+      <p class="dialog-kicker" id="dialog-kicker"></p>
+      <h2 id="dialog-title"></h2>
+      <p class="dialog-summary" id="dialog-summary"></p>
+      <dl class="dialog-details" id="dialog-details"></dl>
+      <a class="dialog-link" id="dialog-link" target="_blank" rel="noreferrer" hidden>프로젝트 열기 ↗</a>
+    </div>
+  </dialog>
+
   <script>
     (() => {
       // 프로젝트를 추가하거나 수정할 때는 이 배열만 고칩니다.
@@ -1088,6 +1414,9 @@
           title: '뉴스 자동화 알림',
           status: '준비 중',
           summary: '완성 후 해결한 문제와 AI 활용 과정, 주요 기능을 공개합니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
           problem: '',
           aiUse: '',
           features: [],
@@ -1099,6 +1428,9 @@
           title: '일정·공부 앱',
           status: '준비 중',
           summary: '완성 후 해결한 문제와 AI 활용 과정, 주요 기능을 공개합니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
           problem: '',
           aiUse: '',
           features: [],
@@ -1110,6 +1442,9 @@
           title: 'MCP 프로젝트',
           status: '준비 중',
           summary: '실제로 구현한 내용만 기록합니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
           problem: '',
           aiUse: '',
           features: [],
@@ -1121,6 +1456,9 @@
           title: 'API 활용 앱',
           status: '준비 중',
           summary: '실제로 구현한 내용만 기록합니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
           problem: '',
           aiUse: '',
           features: [],
@@ -1132,6 +1470,23 @@
           title: '쇼츠 제작 프로젝트',
           status: '준비 중',
           summary: '실제로 제작한 내용만 기록합니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
+          problem: '',
+          aiUse: '',
+          features: [],
+          tools: []
+        },
+        {
+          number: '06',
+          category: 'School Meal',
+          title: '급식랭킹 앱',
+          status: '준비 중',
+          summary: '예전에 만든 앱의 실제 기능과 제작 과정을 확인해 정리할 예정입니다.',
+          image: '',
+          imageAlt: '',
+          link: '',
           problem: '',
           aiUse: '',
           features: [],
@@ -1155,10 +1510,31 @@
         return item;
       };
 
-      const makeProjectCard = (project) => {
+      const setMedia = (element, project) => {
+        if (!project.image) return;
+        element.style.backgroundImage = `url("${project.image.replaceAll('"', '%22')}")`;
+        element.setAttribute('role', 'img');
+        element.setAttribute('aria-label', project.imageAlt || `${project.title} 프로젝트 이미지`);
+      };
+
+      const makeProjectCard = (project, index) => {
         const card = makeElement('article', 'project-card');
+        const media = makeElement('div', 'project-media');
+        const mediaLabel = makeElement('span', 'project-media-label', project.image ? '' : 'IMAGE');
         const top = makeElement('div', 'card-top');
         const bottom = makeElement('div', 'card-bottom');
+
+        card.tabIndex = 0;
+        card.dataset.projectIndex = index;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-haspopup', 'dialog');
+        card.setAttribute('aria-label', `${project.title} 상세 보기, 현재 상태 ${project.status}`);
+
+        media.append(mediaLabel);
+        if (project.image) {
+          card.classList.add('has-image');
+          setMedia(media, project);
+        }
 
         top.append(
           makeElement('p', 'card-index', `${project.number} / ${project.category}`),
@@ -1176,7 +1552,7 @@
         if (project.tools.length) details.append(makeDetail('사용 기술', project.tools));
         if (details.children.length) bottom.append(details);
 
-        card.append(top, bottom);
+        card.append(media, top, bottom);
         return card;
       };
 
@@ -1184,6 +1560,132 @@
       projectGrid.replaceChildren(...PROJECTS.map(makeProjectCard));
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finePointer = window.matchMedia('(pointer: fine)').matches;
+      const projectDialog = document.querySelector('#project-dialog');
+      const dialogClose = projectDialog.querySelector('.dialog-close');
+      const dialogMedia = document.querySelector('#dialog-media');
+      const dialogKicker = document.querySelector('#dialog-kicker');
+      const dialogTitle = document.querySelector('#dialog-title');
+      const dialogSummary = document.querySelector('#dialog-summary');
+      const dialogDetails = document.querySelector('#dialog-details');
+      const dialogLink = document.querySelector('#dialog-link');
+      const motionCursor = document.querySelector('.motion-cursor');
+      let lastProjectTrigger = null;
+
+      const addDialogDetail = (label, value) => {
+        if (!value || (Array.isArray(value) && !value.length)) return;
+        dialogDetails.append(makeDetail(label, value));
+      };
+
+      const openProject = (index, trigger) => {
+        const project = PROJECTS[index];
+        if (!project) return;
+
+        lastProjectTrigger = trigger;
+        dialogKicker.textContent = `${project.number} / ${project.category} · ${project.status}`;
+        dialogTitle.textContent = project.title;
+        dialogSummary.textContent = project.summary;
+        dialogDetails.replaceChildren();
+        addDialogDetail('해결하려는 문제', project.problem);
+        addDialogDetail('AI 활용 방법', project.aiUse);
+        addDialogDetail('주요 기능', project.features);
+        addDialogDetail('사용 기술', project.tools);
+
+        dialogMedia.style.backgroundImage = '';
+        dialogMedia.removeAttribute('role');
+        dialogMedia.removeAttribute('aria-label');
+        dialogMedia.querySelector('span').hidden = Boolean(project.image);
+        setMedia(dialogMedia, project);
+
+        dialogLink.hidden = !project.link;
+        if (project.link) dialogLink.href = project.link;
+        else dialogLink.removeAttribute('href');
+
+        document.body.classList.add('dialog-open');
+        projectDialog.showModal();
+      };
+
+      const closeProject = () => {
+        if (projectDialog.open) projectDialog.close();
+      };
+
+      projectGrid.addEventListener('click', (event) => {
+        const card = event.target.closest('.project-card');
+        if (!card) return;
+        openProject(Number(card.dataset.projectIndex), card);
+      });
+
+      projectGrid.addEventListener('keydown', (event) => {
+        const card = event.target.closest('.project-card');
+        if (!card || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        openProject(Number(card.dataset.projectIndex), card);
+      });
+
+      dialogClose.addEventListener('click', closeProject);
+      projectDialog.addEventListener('click', (event) => {
+        if (event.target === projectDialog) closeProject();
+      });
+      projectDialog.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        closeProject();
+      });
+      projectDialog.addEventListener('close', () => {
+        document.body.classList.remove('dialog-open');
+        lastProjectTrigger?.focus();
+      });
+
+      if (finePointer && !reduceMotion) {
+        let cursorFrame = 0;
+        let pointerX = -100;
+        let pointerY = -100;
+
+        document.addEventListener('pointermove', (event) => {
+          if (event.pointerType && event.pointerType !== 'mouse') return;
+          pointerX = event.clientX;
+          pointerY = event.clientY;
+          motionCursor.classList.add('is-visible');
+          if (cursorFrame) return;
+          cursorFrame = window.requestAnimationFrame(() => {
+            motionCursor.style.setProperty('--cursor-x', `${pointerX}px`);
+            motionCursor.style.setProperty('--cursor-y', `${pointerY}px`);
+            cursorFrame = 0;
+          });
+        }, { passive: true });
+
+        document.documentElement.addEventListener('mouseleave', () => {
+          motionCursor.classList.remove('is-visible', 'is-active');
+        });
+
+        projectGrid.addEventListener('pointerover', (event) => {
+          if (event.target.closest('.project-card')) motionCursor.classList.add('is-active');
+        });
+
+        projectGrid.addEventListener('pointerout', (event) => {
+          const card = event.target.closest('.project-card');
+          if (card && !card.contains(event.relatedTarget)) {
+            motionCursor.classList.remove('is-active');
+            card.style.setProperty('--tilt-x', '0deg');
+            card.style.setProperty('--tilt-y', '0deg');
+            card.style.setProperty('--media-x', '0px');
+            card.style.setProperty('--media-y', '0px');
+          }
+        });
+
+        projectGrid.addEventListener('pointermove', (event) => {
+          const card = event.target.closest('.project-card');
+          if (!card) return;
+          const box = card.getBoundingClientRect();
+          const x = (event.clientX - box.left) / box.width;
+          const y = (event.clientY - box.top) / box.height;
+          card.style.setProperty('--tilt-x', `${((0.5 - y) * 5).toFixed(2)}deg`);
+          card.style.setProperty('--tilt-y', `${((x - 0.5) * 7).toFixed(2)}deg`);
+          card.style.setProperty('--media-x', `${((0.5 - x) * 10).toFixed(2)}px`);
+          card.style.setProperty('--media-y', `${((0.5 - y) * 10).toFixed(2)}px`);
+        }, { passive: true });
+      }
+
       const revealItems = document.querySelectorAll(
         '.summary-grid, .section-heading, .project-grid, .process-grid, .tool-card, .learning-grid, .footer'
       );
