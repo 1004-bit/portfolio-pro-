@@ -1044,6 +1044,321 @@
       }
     }
 
+    .phone-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(390px, 470px);
+      gap: clamp(30px, 6vw, 90px);
+      min-height: 900px;
+      align-items: center;
+      overflow: hidden;
+      padding: clamp(34px, 6vw, 76px);
+      border-radius: var(--radius-xl);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(118, 87, 220, 0.52), transparent 29%),
+        radial-gradient(circle at 35% 88%, rgba(142, 180, 255, 0.28), transparent 26%),
+        var(--dark);
+      color: var(--paper);
+      isolation: isolate;
+    }
+
+    .phone-stage::before {
+      position: absolute;
+      z-index: -1;
+      top: 7%;
+      left: -2%;
+      content: "06";
+      color: transparent;
+      font-size: clamp(230px, 33vw, 510px);
+      font-weight: 900;
+      letter-spacing: -0.1em;
+      line-height: 0.8;
+      -webkit-text-stroke: 1px rgba(255, 255, 255, 0.12);
+    }
+
+    .phone-copy {
+      align-self: end;
+      padding-bottom: 58px;
+    }
+
+    .phone-copy-kicker {
+      margin: 0 0 16px;
+      color: var(--lime);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .phone-copy h3 {
+      max-width: 620px;
+      margin: 0;
+      font-size: clamp(54px, 7vw, 104px);
+      letter-spacing: -0.07em;
+      line-height: 0.86;
+    }
+
+    .phone-copy p:last-child {
+      max-width: 400px;
+      margin: 30px 0 0;
+      color: rgba(255, 255, 255, 0.68);
+      font-size: 16px;
+    }
+
+    .wheel-hint {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+      gap: 10px;
+      margin-top: 28px;
+      color: var(--paper);
+      font-size: 14px;
+      font-weight: 800;
+    }
+
+    .wheel-icon {
+      position: relative;
+      width: 27px;
+      height: 42px;
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 999px;
+    }
+
+    .wheel-icon::after {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      width: 4px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--lime);
+      content: "";
+      transform: translateX(-50%);
+      animation: wheel-dot 1.7s ease-in-out infinite;
+    }
+
+    .phone-device {
+      position: relative;
+      width: min(100%, 438px);
+      justify-self: end;
+      padding: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 58px;
+      background: #0c0c0f;
+      box-shadow: 0 44px 90px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      transform: rotate(1.2deg);
+    }
+
+    .phone-device::before,
+    .phone-device::after {
+      position: absolute;
+      left: -4px;
+      width: 4px;
+      content: "";
+      border-radius: 4px 0 0 4px;
+      background: #313138;
+    }
+
+    .phone-device::before {
+      top: 150px;
+      height: 64px;
+    }
+
+    .phone-device::after {
+      top: 230px;
+      height: 96px;
+    }
+
+    .phone-screen {
+      position: relative;
+      height: 780px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 14px 12px 30px;
+      border-radius: 48px;
+      background: #f4f3f0;
+      color: var(--ink);
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+      scroll-snap-type: y proximity;
+      touch-action: pan-y;
+    }
+
+    .phone-screen::-webkit-scrollbar {
+      display: none;
+    }
+
+    .phone-island {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+      width: 112px;
+      height: 29px;
+      margin: 0 auto 8px;
+      border: 5px solid #f4f3f0;
+      border-radius: 999px;
+      background: #0c0c0f;
+      box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+    }
+
+    .phone-bar {
+      position: sticky;
+      z-index: 18;
+      top: 35px;
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 0 10px;
+      padding: 5px 8px 5px 14px;
+      border: 1px solid rgba(23, 23, 25, 0.08);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.86);
+      box-shadow: 0 10px 24px rgba(24, 22, 33, 0.08);
+      backdrop-filter: blur(14px);
+    }
+
+    .phone-bar strong {
+      font-size: 14px;
+      letter-spacing: -0.02em;
+    }
+
+    .phone-count {
+      display: grid;
+      min-width: 38px;
+      min-height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--paper);
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .phone-progress {
+      position: sticky;
+      z-index: 19;
+      top: 88px;
+      height: 3px;
+      margin: 0 12px 14px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(23, 23, 25, 0.1);
+    }
+
+    .phone-progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--violet);
+      transition: width 0.12s linear;
+    }
+
+    .phone-intro {
+      padding: 18px 9px 22px;
+    }
+
+    .phone-intro p {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .phone-intro h3 {
+      margin: 0;
+      font-size: 48px;
+      letter-spacing: -0.06em;
+      line-height: 0.92;
+    }
+
+    .phone-screen .project-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .phone-screen .project-card,
+    .phone-screen .project-card:nth-child(n) {
+      grid-column: 1 / -1;
+      min-height: 285px;
+      padding: 21px;
+      border-radius: 29px;
+      scroll-snap-align: start;
+    }
+
+    .phone-screen .project-card:nth-child(3),
+    .phone-screen .project-card:nth-child(4) {
+      grid-column: span 1;
+      min-height: 255px;
+    }
+
+    .phone-screen .project-card:nth-child(5) {
+      min-height: 260px;
+    }
+
+    .phone-screen .project-card:nth-child(6) {
+      min-height: 315px;
+    }
+
+    .phone-screen .project-card h3 {
+      font-size: clamp(26px, 7.4vw, 38px);
+    }
+
+    .phone-screen .project-card:nth-child(3) h3,
+    .phone-screen .project-card:nth-child(4) h3 {
+      font-size: 25px;
+    }
+
+    .phone-screen .project-card p {
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .phone-screen .project-media-label {
+      width: 72px;
+      font-size: 12px;
+    }
+
+    .phone-screen .card-action {
+      margin-top: 10px;
+    }
+
+    .phone-end {
+      display: grid;
+      min-height: 180px;
+      place-items: center;
+      margin-top: 10px;
+      border-radius: 29px;
+      background: var(--ink);
+      color: var(--paper);
+      text-align: center;
+    }
+
+    .phone-end strong {
+      display: block;
+      font-size: 26px;
+      letter-spacing: -0.04em;
+    }
+
+    .phone-end span {
+      font-size: 14px;
+      opacity: 0.66;
+    }
+
+    @keyframes wheel-dot {
+      0%, 100% {
+        opacity: 0.35;
+        transform: translate(-50%, 0);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, 13px);
+      }
+    }
+
     @media (max-width: 760px) {
       :root {
         --radius-xl: 28px;
@@ -1219,6 +1534,60 @@
       .motion-cursor {
         display: none;
       }
+
+      .phone-stage {
+        display: block;
+        min-height: 0;
+        padding: 10px;
+        border-radius: 34px;
+        background: var(--dark);
+      }
+
+      .phone-stage::before,
+      .phone-copy {
+        display: none;
+      }
+
+      .phone-device {
+        width: 100%;
+        justify-self: stretch;
+        padding: 8px;
+        border-radius: 44px;
+        transform: none;
+      }
+
+      .phone-device::before,
+      .phone-device::after {
+        display: none;
+      }
+
+      .phone-screen {
+        height: min(76vh, 700px);
+        min-height: 560px;
+        padding: 12px 10px 24px;
+        border-radius: 37px;
+      }
+
+      .phone-intro h3 {
+        font-size: 42px;
+      }
+
+      .phone-screen .project-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .phone-screen .project-card,
+      .phone-screen .project-card:nth-child(n) {
+        grid-column: 1;
+        min-height: 290px;
+        padding: 22px;
+      }
+
+      .phone-screen .project-card h3,
+      .phone-screen .project-card:nth-child(3) h3,
+      .phone-screen .project-card:nth-child(4) h3 {
+        font-size: 30px;
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1310,7 +1679,33 @@
           <h2>아이디어가 실제 결과물이 되는 공간</h2>
         </div>
 
-        <div class="project-grid" id="project-grid" aria-label="프로젝트 목록"></div>
+        <div class="phone-stage">
+          <div class="phone-copy">
+            <p class="phone-copy-kicker">Mobile Project Archive</p>
+            <h3>손끝으로<br>넘기는<br>6개의 기록</h3>
+            <p>마우스 휠이나 손가락 스와이프로 스마트폰 안의 프로젝트를 탐색해 보세요.</p>
+            <span class="wheel-hint" aria-hidden="true"><span class="wheel-icon"></span>화면 안에서 스크롤</span>
+          </div>
+
+          <div class="phone-device">
+            <div class="phone-screen" id="project-phone" tabindex="0" aria-label="스크롤 가능한 프로젝트 스마트폰 화면">
+              <div class="phone-island" aria-hidden="true"></div>
+              <div class="phone-bar">
+                <strong>JINSU · PROJECTS</strong>
+                <span class="phone-count">06</span>
+              </div>
+              <div class="phone-progress" aria-hidden="true"><span id="phone-progress-fill"></span></div>
+              <div class="phone-intro">
+                <p>AI Project Portfolio</p>
+                <h3>만들고,<br>확인하고,<br>기록합니다.</h3>
+              </div>
+              <div class="project-grid" id="project-grid" aria-label="프로젝트 목록"></div>
+              <div class="phone-end">
+                <div><strong>계속 업데이트 중</strong><span>새 프로젝트를 하나씩 채웁니다.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
         <noscript>프로젝트 목록을 보려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
       </section>
 
@@ -1608,6 +2003,23 @@
 
       const projectGrid = document.querySelector('#project-grid');
       projectGrid.replaceChildren(...PROJECTS.map(makeProjectCard));
+
+      const phoneScreen = document.querySelector('#project-phone');
+      const phoneProgressFill = document.querySelector('#phone-progress-fill');
+      let phoneScrollFrame = 0;
+      const updatePhoneProgress = () => {
+        const max = phoneScreen.scrollHeight - phoneScreen.clientHeight;
+        const ratio = max > 0 ? phoneScreen.scrollTop / max : 0;
+        phoneProgressFill.style.width = `${Math.min(100, Math.max(0, ratio * 100))}%`;
+        phoneScrollFrame = 0;
+      };
+
+      phoneScreen.addEventListener('scroll', () => {
+        if (phoneScrollFrame) return;
+        phoneScrollFrame = window.requestAnimationFrame(updatePhoneProgress);
+      }, { passive: true });
+      window.addEventListener('resize', updatePhoneProgress, { passive: true });
+      updatePhoneProgress();
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine)').matches;
