@@ -1153,6 +1153,7 @@
       overflow-x: hidden;
       overflow-y: auto;
       overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       padding: 14px 12px 30px;
       border-radius: 48px;
       background: #f4f3f0;
@@ -2441,6 +2442,37 @@
         event.stopPropagation();
         phoneScreen.scrollTop += normalizeWheelDelta(event, phoneScreen.clientHeight);
       }, { passive: false });
+
+      let phoneTouchY = null;
+
+      phoneDevice.addEventListener('touchstart', (event) => {
+        if (event.touches.length !== 1) {
+          phoneTouchY = null;
+          return;
+        }
+
+        phoneTouchY = event.touches[0].clientY;
+      }, { passive: true });
+
+      phoneDevice.addEventListener('touchmove', (event) => {
+        if (phoneTouchY === null || event.touches.length !== 1) return;
+
+        const nextY = event.touches[0].clientY;
+        const deltaY = phoneTouchY - nextY;
+        if (Math.abs(deltaY) < 2) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+        phoneScreen.scrollTop += deltaY;
+        phoneTouchY = nextY;
+      }, { passive: false });
+
+      const finishPhoneTouch = () => {
+        phoneTouchY = null;
+      };
+
+      phoneDevice.addEventListener('touchend', finishPhoneTouch, { passive: true });
+      phoneDevice.addEventListener('touchcancel', finishPhoneTouch, { passive: true });
 
       phoneStage.addEventListener('wheel', (event) => {
         if (event.target.closest('.phone-device')) return;
