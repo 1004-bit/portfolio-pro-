@@ -2556,8 +2556,8 @@
           const box = phoneVisual.getBoundingClientRect();
           const x = (event.clientX - box.left) / box.width - 0.5;
           const y = (event.clientY - box.top) / box.height - 0.5;
-          phoneStage.style.setProperty('--phone-rx', `${(-y * 5).toFixed(2)}deg`);
-          phoneStage.style.setProperty('--phone-ry', `${(x * 7).toFixed(2)}deg`);
+          phoneStage.style.setProperty('--phone-rx', `${(-y * 7).toFixed(2)}deg`);
+          phoneStage.style.setProperty('--phone-ry', `${(x * 10).toFixed(2)}deg`);
         }, { passive: true });
 
         phoneVisual.addEventListener('pointerleave', () => {
