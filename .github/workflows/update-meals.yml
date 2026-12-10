@@ -1,0 +1,39 @@
+name: 오늘의 급식 자동 갱신
+
+on:
+  schedule:
+    - cron: '5 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-meals
+  cancel-in-progress: true
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 저장소 가져오기
+        uses: actions/checkout@v4
+
+      - name: 오늘 급식 조회
+        env:
+          NEIS_OFFICE_CODE: ${{ secrets.NEIS_OFFICE_CODE }}
+          NEIS_SCHOOL_CODE: ${{ secrets.NEIS_SCHOOL_CODE }}
+        run: node scripts/update-meals.mjs
+
+      - name: 변경된 식단 저장
+        shell: bash
+        run: |
+          if git diff --quiet -- data/meals.json; then
+            echo "변경된 식단이 없습니다."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/meals.json
+          git commit -m "오늘의 급식 자동 갱신"
+          git push
