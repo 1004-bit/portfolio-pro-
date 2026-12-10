@@ -1,0 +1,27 @@
+{
+  "id": "./styles/final.html",
+  "name": "조진수 AI 프로젝트 포트폴리오",
+  "short_name": "JINSU 포폴",
+  "description": "AI로 필요한 것을 직접 만드는 조진수의 프로젝트 포트폴리오",
+  "lang": "ko-KR",
+  "start_url": "./styles/final.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4f3f0",
+  "theme_color": "#202025",
+  "icons": [
+    {
+      "src": "./icons/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

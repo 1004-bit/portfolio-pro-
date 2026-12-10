@@ -4,6 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="조진수의 AI 실무 프로젝트 포트폴리오">
+  <meta name="theme-color" content="#202025">
+  <meta name="application-name" content="JINSU 포폴">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="JINSU 포폴">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="../icons/app-icon.svg">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
   <title>조진수 | AI 프로젝트 포트폴리오</title>
   <script>document.documentElement.classList.add('js');</script>
   <style>
@@ -2689,6 +2697,13 @@
         scrollFrame = window.requestAnimationFrame(updateProgress);
       }, { passive: true });
       updateProgress();
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('../service-worker.js', { scope: '../' })
+            .catch((error) => console.warn('서비스 워커를 등록하지 못했습니다.', error));
+        });
+      }
     })();
   </script>
 </body>

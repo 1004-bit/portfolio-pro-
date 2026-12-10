@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">조진수 포트폴리오 앱 아이콘</title>
+  <desc id="description">검은 바탕, 보라색 곡선, 연두색 원과 흰색 J 문자로 구성된 아이콘</desc>
+  <defs>
+    <linearGradient id="background" x1="48" y1="28" x2="464" y2="484" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#2a2931"/>
+      <stop offset="1" stop-color="#171719"/>
+    </linearGradient>
+    <linearGradient id="violet" x1="98" y1="88" x2="410" y2="424" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#d8d2ee"/>
+      <stop offset="1" stop-color="#7657dc"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#background)"/>
+  <circle cx="392" cy="118" r="54" fill="#d7ef9b"/>
+  <path d="M92 124c0-22 18-40 40-40h248c22 0 40 18 40 40v264c0 22-18 40-40 40H132c-22 0-40-18-40-40V124Z" fill="none" stroke="url(#violet)" stroke-width="18"/>
+  <path d="M318 150v170c0 58-34 92-91 92-48 0-82-24-92-68l60-18c5 19 15 29 31 29 19 0 29-12 29-38V150h63Z" fill="#fff"/>
+</svg>
