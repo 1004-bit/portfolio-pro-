@@ -1885,6 +1885,96 @@
       }
     }
 
+    /* The phone owns card scrolling; the page scrolls everywhere else. */
+    .phone-story {
+      height: auto;
+      min-height: 0;
+    }
+
+    .phone-story .phone-stage {
+      position: relative;
+      top: auto;
+      height: auto;
+      min-height: 900px;
+    }
+
+    .phone-story .phone-screen {
+      height: min(82vh, 790px);
+      min-height: 650px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scroll-behavior: smooth;
+      scroll-snap-type: y proximity;
+      touch-action: pan-y;
+    }
+
+    .phone-story .phone-island {
+      position: sticky;
+      z-index: 20;
+      top: 0;
+    }
+
+    .phone-story .phone-bar {
+      position: sticky;
+      z-index: 18;
+      top: 35px;
+    }
+
+    .phone-story .phone-progress {
+      position: sticky;
+      z-index: 19;
+      top: 88px;
+    }
+
+    .phone-story .project-grid {
+      position: relative;
+      display: grid;
+      height: auto;
+      min-height: 0;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      overflow: visible;
+      padding-bottom: 12px;
+    }
+
+    .phone-story .project-card,
+    .phone-story .project-card:nth-child(n),
+    .js .phone-story .project-grid.reveal-stagger > .project-card,
+    .js .phone-story .project-grid.reveal-stagger.is-visible > .project-card {
+      position: relative;
+      inset: auto;
+      width: auto;
+      min-height: clamp(390px, 58vh, 530px);
+      grid-column: 1;
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      scroll-snap-align: start;
+    }
+
+    @media (max-width: 900px) {
+      .phone-story .phone-stage {
+        height: auto;
+        min-height: 0;
+      }
+
+      .phone-visual {
+        height: auto;
+        min-height: 620px;
+      }
+
+      .phone-story .phone-screen {
+        height: min(76svh, 700px);
+        min-height: 560px;
+      }
+
+      .phone-story .project-card,
+      .phone-story .project-card:nth-child(n) {
+        min-height: 410px;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html {
         scroll-behavior: auto;
@@ -1979,11 +2069,10 @@
             <div class="phone-marquee" aria-hidden="true"><span>PROJECTS · PROJECTS · PROJECTS</span></div>
 
             <div class="phone-copy">
-              <p class="phone-copy-kicker">Scroll Interaction</p>
+              <p class="phone-copy-kicker">Mobile Project Archive</p>
               <p class="phone-active-number"><span id="phone-active-number">01</span> / 06</p>
               <h3 id="phone-active-title">뉴스 자동화 알림</h3>
-              <p id="phone-active-summary">휠을 움직이면 휴대폰 안에서 다음 프로젝트로 전환됩니다.</p>
-              <span class="wheel-hint" aria-hidden="true"><span class="wheel-icon"></span>아래로 스크롤</span>
+              <p id="phone-active-summary">완성 후 해결한 문제와 AI 활용 과정, 주요 기능을 공개합니다.</p>
             </div>
 
             <div class="phone-visual" id="phone-visual">
@@ -2305,7 +2394,6 @@
       const projectGrid = document.querySelector('#project-grid');
       projectGrid.replaceChildren(...PROJECTS.map(makeProjectCard));
 
-      const phoneStory = document.querySelector('#phone-story');
       const phoneStage = document.querySelector('#phone-stage');
       const phoneVisual = document.querySelector('#phone-visual');
       const phoneScreen = document.querySelector('#project-phone');
@@ -2317,11 +2405,9 @@
       const phoneCount = document.querySelector('#phone-count');
       const phoneCopy = document.querySelector('.phone-copy');
       const phoneCards = [...projectGrid.querySelectorAll('.project-card')];
-      let phoneStoryFrame = 0;
+      let phoneScrollFrame = 0;
       let activePhoneIndex = -1;
       let phoneCopyTimer = 0;
-
-      const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
       const setActivePhoneCopy = (index) => {
         if (index === activePhoneIndex) return;
@@ -2341,44 +2427,42 @@
         }, 120);
       };
 
-      const updatePhoneStory = () => {
-        const rect = phoneStory.getBoundingClientRect();
-        const travel = Math.max(1, phoneStory.offsetHeight - window.innerHeight);
-        const progress = clamp(-rect.top / travel, 0, 1);
-        const position = progress * (phoneCards.length - 1);
-        const activeIndex = clamp(Math.round(position), 0, phoneCards.length - 1);
+      const updatePhoneScroll = () => {
+        const max = Math.max(1, phoneScreen.scrollHeight - phoneScreen.clientHeight);
+        const progress = Math.min(1, Math.max(0, phoneScreen.scrollTop / max));
+        const focusLine = phoneScreen.scrollTop + phoneScreen.clientHeight * 0.5;
+        let activeIndex = 0;
+        let nearestDistance = Number.POSITIVE_INFINITY;
+
+        phoneCards.forEach((card, index) => {
+          const cardCenter = card.offsetTop + card.offsetHeight * 0.5;
+          const distance = Math.abs(cardCenter - focusLine);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            activeIndex = index;
+          }
+          card.setAttribute('aria-hidden', 'false');
+          card.tabIndex = 0;
+        });
+
+        phoneCards.forEach((card, index) => {
+          card.classList.toggle('is-active', index === activeIndex);
+        });
 
         phoneStage.style.setProperty('--story-progress', progress.toFixed(4));
         phoneProgressFill.style.width = `${(progress * 100).toFixed(2)}%`;
         setActivePhoneCopy(activeIndex);
-
-        phoneCards.forEach((card, index) => {
-          const delta = index - position;
-          const distance = Math.abs(delta);
-          const translateY = delta * 106;
-          const scale = Math.max(0.82, 1 - distance * 0.09);
-          const rotate = clamp(delta * 4.5, -8, 8);
-          const opacity = clamp(1 - Math.max(0, distance - 0.12) * 1.15, 0, 1);
-
-          card.style.opacity = opacity.toFixed(3);
-          card.style.zIndex = String(100 - Math.round(distance * 10));
-          card.style.transform = `translate3d(0, ${translateY.toFixed(2)}%, 0) scale(${scale.toFixed(3)}) rotate(${rotate.toFixed(2)}deg) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))`;
-          card.classList.toggle('is-active', index === activeIndex);
-          card.setAttribute('aria-hidden', index === activeIndex ? 'false' : 'true');
-          card.tabIndex = index === activeIndex ? 0 : -1;
-        });
-
-        phoneStoryFrame = 0;
+        phoneScrollFrame = 0;
       };
 
-      const requestPhoneStoryUpdate = () => {
-        if (phoneStoryFrame) return;
-        phoneStoryFrame = window.requestAnimationFrame(updatePhoneStory);
+      const requestPhoneScrollUpdate = () => {
+        if (phoneScrollFrame) return;
+        phoneScrollFrame = window.requestAnimationFrame(updatePhoneScroll);
       };
 
-      window.addEventListener('scroll', requestPhoneStoryUpdate, { passive: true });
-      window.addEventListener('resize', requestPhoneStoryUpdate, { passive: true });
-      updatePhoneStory();
+      phoneScreen.addEventListener('scroll', requestPhoneScrollUpdate, { passive: true });
+      window.addEventListener('resize', requestPhoneScrollUpdate, { passive: true });
+      updatePhoneScroll();
 
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const finePointer = window.matchMedia('(pointer: fine)').matches;
