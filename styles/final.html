@@ -150,7 +150,25 @@
       animation: shape-float-reverse 11s ease-in-out infinite;
     }
 
+    .hero-character {
+      position: absolute;
+      z-index: 0;
+      top: 102px;
+      right: 4%;
+      width: clamp(300px, 28vw, 360px);
+      height: auto;
+      pointer-events: none;
+      filter: drop-shadow(0 24px 32px rgba(53, 43, 87, 0.16));
+      user-select: none;
+    }
+
+    .js .hero-character {
+      animation: intro-up 1s 0.32s both cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
     .topbar {
+      position: relative;
+      z-index: 2;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
@@ -226,6 +244,8 @@
     }
 
     .hero-content {
+      position: relative;
+      z-index: 1;
       display: grid;
       min-height: 650px;
       align-content: end;
@@ -1370,7 +1390,14 @@
 
       .hero-content {
         min-height: 570px;
-        padding: 70px 20px 24px;
+        padding: 250px 20px 24px;
+      }
+
+      .hero-character {
+        top: 142px;
+        right: 14px;
+        width: min(40vw, 150px);
+        filter: drop-shadow(0 14px 20px rgba(53, 43, 87, 0.14));
       }
 
       .hero::before {
@@ -1994,6 +2021,8 @@
 
         <a class="top-cta" href="#projects">프로젝트 6개</a>
       </div>
+
+      <img class="hero-character" src="../assets/hero-character-clay-alt-01.png" alt="" aria-hidden="true" width="1086" height="1448">
 
       <div class="hero-content">
         <p class="eyebrow">AI Project Portfolio · 2026</p>
