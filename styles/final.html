@@ -107,6 +107,8 @@
       --hero-y: 0px;
       --hero-x-reverse: 0px;
       --hero-y-reverse: 0px;
+      --character-rx: 0deg;
+      --character-ry: 0deg;
       position: relative;
       min-height: 760px;
       overflow: hidden;
@@ -160,6 +162,16 @@
       pointer-events: none;
       filter: drop-shadow(0 24px 32px rgba(53, 43, 87, 0.16));
       user-select: none;
+    }
+
+    .hero-character img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transform: perspective(900px) rotateX(var(--character-rx)) rotateY(var(--character-ry));
+      transform-style: preserve-3d;
+      transition: transform 0.22s ease-out;
+      will-change: transform;
     }
 
     .js .hero-character {
@@ -2022,7 +2034,9 @@
         <a class="top-cta" href="#projects">프로젝트 6개</a>
       </div>
 
-      <img class="hero-character" src="../assets/hero-character-clay-alt-01.png" alt="" aria-hidden="true" width="1086" height="1448">
+      <div class="hero-character" aria-hidden="true">
+        <img src="../assets/hero-character-clay-alt-01.png" alt="" width="1086" height="1448">
+      </div>
 
       <div class="hero-content">
         <p class="eyebrow">AI Project Portfolio · 2026</p>
@@ -2678,6 +2692,8 @@
           hero.style.setProperty('--hero-y', `${y.toFixed(2)}px`);
           hero.style.setProperty('--hero-x-reverse', `${(-x * 0.6).toFixed(2)}px`);
           hero.style.setProperty('--hero-y-reverse', `${(-y * 0.6).toFixed(2)}px`);
+          hero.style.setProperty('--character-rx', `${(-y / 18 * 7).toFixed(2)}deg`);
+          hero.style.setProperty('--character-ry', `${(x / 22 * 10).toFixed(2)}deg`);
         });
 
         hero.addEventListener('pointerleave', () => {
@@ -2685,6 +2701,8 @@
           hero.style.setProperty('--hero-y', '0px');
           hero.style.setProperty('--hero-x-reverse', '0px');
           hero.style.setProperty('--hero-y-reverse', '0px');
+          hero.style.setProperty('--character-rx', '0deg');
+          hero.style.setProperty('--character-ry', '0deg');
         });
       }
 
