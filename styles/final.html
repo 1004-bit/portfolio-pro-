@@ -801,6 +801,21 @@
       display: none;
     }
 
+    .dialog-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .dialog-links[hidden] {
+      display: none;
+    }
+
+    .dialog-links .dialog-link {
+      margin-top: 0;
+    }
+
     .dialog-link {
       display: inline-flex;
       min-height: 48px;
@@ -2207,6 +2222,7 @@
       <h2 id="dialog-title"></h2>
       <p class="dialog-summary" id="dialog-summary"></p>
       <dl class="dialog-details" id="dialog-details"></dl>
+      <div class="dialog-links" id="dialog-links" aria-label="종류별 관련 링크" hidden></div>
       <a class="dialog-link" id="dialog-link" target="_blank" rel="noreferrer" hidden>프로젝트 열기 ↗</a>
     </div>
   </dialog>
@@ -2219,15 +2235,43 @@
           number: '01',
           category: 'Automation',
           title: '뉴스 자동화 알림',
-          status: '준비 중',
-          summary: '완성 후 해결한 문제와 AI 활용 과정, 주요 기능을 공개합니다.',
+          status: '기능 구현 완료',
+          summary: '주식 기사를 제외한 주요 AI 이슈 5개를 모아 깔끔한 이메일로 정리합니다.',
           image: '',
           imageAlt: '',
           link: '',
-          problem: '',
-          aiUse: '',
-          features: [],
-          tools: []
+          problem: '주요 AI 이슈를 매번 직접 찾고, 주식·투자 기사를 걸러 제목과 언론사를 정리해야 하는 반복 작업을 줄이고 싶었습니다.',
+          aiUse: 'AI와 함께 검색 조건과 제외 키워드를 정하고, 뉴스 RSS 파싱·오류 처리·이메일 표 디자인을 단계별로 구현한 뒤 실행 로그와 받은 메일을 직접 확인하며 수정했습니다.',
+          features: [
+            '최근 주요 AI 이슈 5개 수집',
+            '주식·증시·투자 관련 기사 제외',
+            '제목과 언론사를 실행 로그에 표시',
+            '기사 제목을 누르면 원문으로 이동',
+            '모바일에서도 읽기 쉬운 HTML 이메일 발송'
+          ],
+          tools: ['Google Apps Script', 'JavaScript', 'Google News RSS', 'UrlFetchApp', 'XmlService', 'MailApp'],
+          links: [
+            {
+              label: '정책·규제 뉴스',
+              url: 'https://news.google.com/search?q=AI%20%EC%A0%95%EC%B1%85%20%EA%B7%9C%EC%A0%9C%20-%EC%A3%BC%EA%B0%80%20-%EC%A3%BC%EC%8B%9D&hl=ko&gl=KR&ceid=KR%3Ako'
+            },
+            {
+              label: '교육 뉴스',
+              url: 'https://news.google.com/search?q=AI%20%EA%B5%90%EC%9C%A1%20-%EC%A3%BC%EA%B0%80%20-%EC%A3%BC%EC%8B%9D&hl=ko&gl=KR&ceid=KR%3Ako'
+            },
+            {
+              label: '기술·서비스 뉴스',
+              url: 'https://news.google.com/search?q=AI%20%EA%B8%B0%EC%88%A0%20%EC%84%9C%EB%B9%84%EC%8A%A4%20%EB%B0%9C%ED%91%9C%20-%EC%A3%BC%EA%B0%80%20-%EC%A3%BC%EC%8B%9D&hl=ko&gl=KR&ceid=KR%3Ako'
+            },
+            {
+              label: '안전·윤리 뉴스',
+              url: 'https://news.google.com/search?q=AI%20%EC%95%88%EC%A0%84%20%EC%9C%A4%EB%A6%AC%20%EC%A0%80%EC%9E%91%EA%B6%8C%20-%EC%A3%BC%EA%B0%80%20-%EC%A3%BC%EC%8B%9D&hl=ko&gl=KR&ceid=KR%3Ako'
+            },
+            {
+              label: '사회 이슈 뉴스',
+              url: 'https://news.google.com/search?q=AI%20%EC%82%AC%ED%9A%8C%20%EC%9D%B4%EC%8A%88%20%EC%82%AC%EA%B1%B4%20%EB%85%BC%EB%9E%80%20-%EC%A3%BC%EA%B0%80%20-%EC%A3%BC%EC%8B%9D&hl=ko&gl=KR&ceid=KR%3Ako'
+            }
+          ]
         },
         {
           number: '02',
@@ -2392,13 +2436,6 @@
           makeElement('span', 'card-action', '상세 보기 →')
         );
 
-        const details = makeElement('dl', 'project-details');
-        if (project.problem) details.append(makeDetail('해결하려는 문제', project.problem));
-        if (project.aiUse) details.append(makeDetail('AI 활용 방법', project.aiUse));
-        if (project.features.length) details.append(makeDetail('주요 기능', project.features));
-        if (project.tools.length) details.append(makeDetail('사용 기술', project.tools));
-        if (details.children.length) bottom.append(details);
-
         card.append(media, top, bottom);
         return card;
       };
@@ -2500,6 +2537,7 @@
       const dialogTitle = document.querySelector('#dialog-title');
       const dialogSummary = document.querySelector('#dialog-summary');
       const dialogDetails = document.querySelector('#dialog-details');
+      const dialogLinks = document.querySelector('#dialog-links');
       const dialogLink = document.querySelector('#dialog-link');
       const motionCursor = document.querySelector('.motion-cursor');
       let lastProjectTrigger = null;
@@ -2528,6 +2566,17 @@
         });
         addDialogDetail('출처', project.source);
         addDialogDetail('안내', project.notice);
+
+        dialogLinks.replaceChildren();
+        project.links?.forEach(({ label, url }) => {
+          if (!label || !url) return;
+          const link = makeElement('a', 'dialog-link', `${label} ↗`);
+          link.href = url;
+          link.target = '_blank';
+          link.rel = 'noreferrer';
+          dialogLinks.append(link);
+        });
+        dialogLinks.hidden = !dialogLinks.children.length;
 
         dialogMedia.style.backgroundImage = '';
         dialogMedia.removeAttribute('role');
