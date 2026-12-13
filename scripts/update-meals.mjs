@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const officeCode = process.env.NEIS_OFFICE_CODE;
 const schoolCode = process.env.NEIS_SCHOOL_CODE;
@@ -72,9 +72,27 @@ const data = {
   }).format(now)
 };
 
+const dataUrl = new URL('../data/meals.json', import.meta.url);
+let previousData = null;
+
+try {
+  previousData = JSON.parse(await readFile(dataUrl, 'utf8'));
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
+
+const withoutUpdatedAt = ({ updatedAt, ...value }) => value;
+const isAlreadyLatest = previousData
+  && JSON.stringify(withoutUpdatedAt(previousData)) === JSON.stringify(withoutUpdatedAt(data));
+
+if (isAlreadyLatest) {
+  console.log(`${displayDate} 급식은 이미 최신입니다.`);
+  process.exit(0);
+}
+
 await mkdir(new URL('../data/', import.meta.url), { recursive: true });
 await writeFile(
-  new URL('../data/meals.json', import.meta.url),
+  dataUrl,
   `${JSON.stringify(data, null, 2)}\n`,
   'utf8'
 );
