@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f6f2eb" />
+    <meta
+      name="description"
+      content="오늘 일정과 이번 주 할 일을 한눈에 정리하는 고등학생용 디지털 플래너"
+    />
+    <title>Plan:D | 나의 스터디 플래너</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#dashboard">대시보드로 바로가기</a>
+
+    <div class="planner-shell">
+      <header class="topbar">
+        <a class="brand" href="./index.html" aria-label="Plan:D 홈">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span>
+            <strong>Plan:D</strong>
+            <small>my study rhythm</small>
+          </span>
+        </a>
+
+        <div class="topbar-actions">
+          <span class="connection-pill" aria-label="현재 구글 시트 연결 전">
+            <span class="connection-dot" aria-hidden="true"></span>
+            샘플 데이터
+          </span>
+          <button class="button button-primary" type="button" data-open-form>
+            <span aria-hidden="true">＋</span>
+            새 일정
+          </button>
+        </div>
+      </header>
+
+      <main id="dashboard">
+        <section class="welcome-panel" aria-labelledby="welcome-title">
+          <div class="welcome-copy">
+            <p class="eyebrow" id="today-label">오늘의 플래너</p>
+            <h1 id="welcome-title">오늘도 내 속도로,<br /><span>차근차근 해내기.</span></h1>
+            <p class="welcome-message" id="welcome-message">
+              오늘 꼭 필요한 일부터 가볍게 시작해 보세요.
+            </p>
+          </div>
+
+          <div class="week-strip" id="week-strip" aria-label="이번 주 날짜"></div>
+        </section>
+
+        <section class="summary-grid" aria-label="이번 주 요약">
+          <article class="summary-card summary-lilac">
+            <span class="summary-icon" aria-hidden="true">✓</span>
+            <div>
+              <span class="summary-label">이번 주 완료</span>
+              <strong id="completed-count">0개</strong>
+            </div>
+          </article>
+          <article class="summary-card summary-butter">
+            <span class="summary-icon" aria-hidden="true">↗</span>
+            <div>
+              <span class="summary-label">남은 할 일</span>
+              <strong id="remaining-count">0개</strong>
+            </div>
+          </article>
+          <article class="summary-card summary-mint">
+            <span class="summary-icon" aria-hidden="true">◷</span>
+            <div>
+              <span class="summary-label">오늘 집중 시간</span>
+              <strong id="focus-time">0시간</strong>
+            </div>
+          </article>
+        </section>
+
+        <div class="dashboard-grid">
+          <section class="dashboard-main" aria-label="주요 일정">
+            <article class="paper-card today-card">
+              <div class="section-heading">
+                <div>
+                  <p class="section-kicker">TODAY</p>
+                  <h2>오늘 일정</h2>
+                </div>
+                <span class="count-badge" id="today-count">0개</span>
+              </div>
+              <div class="timeline" id="today-list" aria-live="polite"></div>
+            </article>
+
+            <article class="paper-card week-card">
+              <div class="section-heading">
+                <div>
+                  <p class="section-kicker">THIS WEEK</p>
+                  <h2>이번 주 할 일</h2>
+                </div>
+                <div class="filter-group" aria-label="할 일 필터">
+                  <button class="filter-button is-active" type="button" data-filter="all">전체</button>
+                  <button class="filter-button" type="button" data-filter="과제">과제</button>
+                  <button class="filter-button" type="button" data-filter="시험">시험</button>
+                </div>
+              </div>
+              <div class="task-list" id="week-list" aria-live="polite"></div>
+            </article>
+          </section>
+
+          <aside class="dashboard-side" aria-label="학습 현황">
+            <article class="paper-card progress-card">
+              <div class="section-heading compact">
+                <div>
+                  <p class="section-kicker">WEEKLY GOAL</p>
+                  <h2>이번 주 페이스</h2>
+                </div>
+              </div>
+              <div class="progress-wrap">
+                <div class="progress-ring" id="progress-ring" role="img" aria-label="이번 주 완료율 0퍼센트">
+                  <div class="progress-ring-inner">
+                    <strong id="progress-number">0%</strong>
+                    <span>완료</span>
+                  </div>
+                </div>
+                <p id="progress-caption">첫 할 일을 완료해 보세요.</p>
+              </div>
+            </article>
+
+            <article class="paper-card exam-card">
+              <div class="section-heading compact">
+                <div>
+                  <p class="section-kicker">UPCOMING</p>
+                  <h2>다가오는 시험</h2>
+                </div>
+              </div>
+              <div id="exam-list" class="exam-list"></div>
+            </article>
+
+            <article class="sticky-note" aria-label="오늘의 한마디">
+              <span aria-hidden="true">✦</span>
+              <p>완벽한 계획보다<br /><strong>계속하는 하루</strong>가 더 중요해.</p>
+              <small>오늘의 한마디</small>
+            </article>
+          </aside>
+        </div>
+      </main>
+    </div>
+
+    <button class="mobile-add-button" type="button" data-open-form aria-label="새 일정 등록">
+      ＋
+    </button>
+
+    <dialog class="schedule-dialog" id="schedule-dialog">
+      <form class="schedule-form" id="schedule-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="section-kicker">NEW PLAN</p>
+            <h2 id="dialog-title">새 일정 등록</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-form aria-label="등록창 닫기">×</button>
+        </div>
+
+        <input type="hidden" id="schedule-id" name="id" />
+
+        <div class="field field-full">
+          <label for="schedule-title">일정 제목 <span aria-hidden="true">*</span></label>
+          <input id="schedule-title" name="title" type="text" maxlength="60" required placeholder="예: 수학 문제집 42쪽까지" />
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="schedule-type">일정 종류</label>
+            <select id="schedule-type" name="type">
+              <option value="과제">과제</option>
+              <option value="수업">수업</option>
+              <option value="시험">시험</option>
+              <option value="공부">공부</option>
+              <option value="개인">개인</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="schedule-subject">과목</label>
+            <input id="schedule-subject" name="subject" type="text" maxlength="20" placeholder="예: 수학" />
+          </div>
+          <div class="field">
+            <label for="schedule-start">시작</label>
+            <input id="schedule-start" name="start" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="schedule-due">마감</label>
+            <input id="schedule-due" name="due" type="datetime-local" required />
+          </div>
+          <div class="field">
+            <label for="schedule-priority">중요도</label>
+            <select id="schedule-priority" name="priority">
+              <option value="보통">보통</option>
+              <option value="높음">높음</option>
+              <option value="낮음">낮음</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="schedule-status">상태</label>
+            <select id="schedule-status" name="status">
+              <option value="예정">예정</option>
+              <option value="완료">완료</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field field-full">
+          <label for="schedule-memo">메모</label>
+          <textarea id="schedule-memo" name="memo" maxlength="300" rows="3" placeholder="준비물이나 공부할 범위를 적어 주세요."></textarea>
+        </div>
+
+        <label class="publish-check">
+          <input id="schedule-public" name="isPublic" type="checkbox" />
+          <span class="fake-check" aria-hidden="true">✓</span>
+          <span>
+            <strong>포트폴리오 첫 화면에도 보여 주기</strong>
+            <small>개인정보가 없는 일정만 공개해 주세요.</small>
+          </span>
+        </label>
+
+        <div class="form-actions">
+          <button class="button button-danger is-hidden" id="delete-button" type="button">삭제</button>
+          <span class="action-spacer"></span>
+          <button class="button button-ghost" type="button" data-close-form>취소</button>
+          <button class="button button-primary" type="submit">저장하기</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
