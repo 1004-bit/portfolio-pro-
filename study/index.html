@@ -26,10 +26,10 @@
         </a>
 
         <div class="topbar-actions">
-          <span class="connection-pill" aria-label="현재 구글 시트 연결 전">
-            <span class="connection-dot" aria-hidden="true"></span>
-            샘플 데이터
-          </span>
+          <button class="connection-pill" id="connection-button" type="button" data-open-connection>
+            <span class="connection-dot" id="connection-dot" aria-hidden="true"></span>
+            <span id="connection-label">시트 연결 필요</span>
+          </button>
           <button class="button button-primary" type="button" data-open-form>
             <span aria-hidden="true">＋</span>
             새 일정
@@ -128,6 +128,7 @@
                   <p class="section-kicker">UPCOMING</p>
                   <h2>다가오는 시험</h2>
                 </div>
+                <span class="count-badge exam-nearest-badge is-empty" id="nearest-exam-dday">시험 없음</span>
               </div>
               <div id="exam-list" class="exam-list"></div>
             </article>
@@ -145,6 +146,46 @@
     <button class="mobile-add-button" type="button" data-open-form aria-label="새 일정 등록">
       ＋
     </button>
+
+    <dialog class="schedule-dialog connection-dialog" id="connection-dialog">
+      <form class="schedule-form connection-form" id="connection-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="section-kicker">GOOGLE SHEETS</p>
+            <h2>내 일정 시트 연결</h2>
+          </div>
+          <button class="icon-button" type="button" data-close-connection aria-label="연결창 닫기">×</button>
+        </div>
+
+        <p class="connection-description">
+          Apps Script 설정 때 받은 관리용 키를 입력해 주세요. 키는 이 브라우저 탭이 열려 있는 동안만 임시로 사용하며 코드나 저장소에 남기지 않습니다.
+        </p>
+
+        <div class="field field-full">
+          <label for="schedule-api-key">관리용 키</label>
+          <input
+            id="schedule-api-key"
+            name="apiKey"
+            type="password"
+            minlength="32"
+            autocomplete="off"
+            required
+            placeholder="Script Properties의 SCHEDULE_API_KEY"
+          />
+        </div>
+
+        <p class="connection-help" id="connection-help">
+          관리용 키는 다른 사람에게 알려 주거나 GitHub에 올리지 마세요.
+        </p>
+
+        <div class="form-actions">
+          <button class="button button-danger is-hidden" id="disconnect-button" type="button">연결 해제</button>
+          <span class="action-spacer"></span>
+          <button class="button button-ghost" type="button" data-close-connection>취소</button>
+          <button class="button button-primary" id="connect-button" type="submit">연결하기</button>
+        </div>
+      </form>
+    </dialog>
 
     <dialog class="schedule-dialog" id="schedule-dialog">
       <form class="schedule-form" id="schedule-form">

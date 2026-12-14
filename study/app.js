@@ -7,10 +7,13 @@ const TYPE_META = {
 };
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
+const SCHEDULE_API_URL = "https://script.google.com/macros/s/AKfycbxc3ADiqL34tQq8ykJfpPp-th4gLPZNoHZjc4oMwHA8pE63T7_3-Fc0v7iXvan9dfS7/exec";
+const SESSION_KEY_NAME = "plan-d-schedule-api-key";
 const today = startOfDay(new Date());
-let schedules = createDemoSchedules();
+let schedules = [];
 let activeFilter = "all";
 let toastTimer;
+let memoryApiKey = "";
 
 const elements = {
   todayLabel: document.querySelector("#today-label"),
@@ -20,6 +23,7 @@ const elements = {
   todayCount: document.querySelector("#today-count"),
   weekList: document.querySelector("#week-list"),
   examList: document.querySelector("#exam-list"),
+  nearestExamDday: document.querySelector("#nearest-exam-dday"),
   completedCount: document.querySelector("#completed-count"),
   remainingCount: document.querySelector("#remaining-count"),
   focusTime: document.querySelector("#focus-time"),
@@ -30,26 +34,55 @@ const elements = {
   form: document.querySelector("#schedule-form"),
   dialogTitle: document.querySelector("#dialog-title"),
   deleteButton: document.querySelector("#delete-button"),
+  connectionButton: document.querySelector("#connection-button"),
+  connectionLabel: document.querySelector("#connection-label"),
+  connectionDialog: document.querySelector("#connection-dialog"),
+  connectionForm: document.querySelector("#connection-form"),
+  connectionHelp: document.querySelector("#connection-help"),
+  apiKeyInput: document.querySelector("#schedule-api-key"),
+  connectButton: document.querySelector("#connect-button"),
+  disconnectButton: document.querySelector("#disconnect-button"),
   toast: document.querySelector("#toast"),
 };
 
-initialize();
+initialize().catch(handleUnexpectedError);
 
-function initialize() {
+async function initialize() {
   renderDateHeader();
   renderWeekStrip();
   renderDashboard();
   setDefaultFormDates();
   bindEvents();
+  updateConnectionState(getApiKey() ? "loading" : "disconnected");
+
+  if (getApiKey()) {
+    await loadSchedules();
+  } else {
+    window.setTimeout(openConnectionDialog, 350);
+  }
 }
 
 function bindEvents() {
   document.querySelectorAll("[data-open-form]").forEach((button) => {
-    button.addEventListener("click", () => openScheduleForm());
+    button.addEventListener("click", () => {
+      if (!getApiKey()) {
+        openConnectionDialog();
+        return;
+      }
+      openScheduleForm();
+    });
   });
 
   document.querySelectorAll("[data-close-form]").forEach((button) => {
     button.addEventListener("click", closeScheduleForm);
+  });
+
+  document.querySelectorAll("[data-open-connection]").forEach((button) => {
+    button.addEventListener("click", openConnectionDialog);
+  });
+
+  document.querySelectorAll("[data-close-connection]").forEach((button) => {
+    button.addEventListener("click", closeConnectionDialog);
   });
 
   document.querySelectorAll("[data-filter]").forEach((button) => {
@@ -64,6 +97,8 @@ function bindEvents() {
 
   elements.form.addEventListener("submit", handleFormSubmit);
   elements.deleteButton.addEventListener("click", deleteCurrentSchedule);
+  elements.connectionForm.addEventListener("submit", handleConnectionSubmit);
+  elements.disconnectButton.addEventListener("click", disconnectScheduleApi);
 
   elements.weekList.addEventListener("click", (event) => {
     const completeButton = event.target.closest("[data-complete-id]");
@@ -83,6 +118,10 @@ function bindEvents() {
 
   elements.dialog.addEventListener("click", (event) => {
     if (event.target === elements.dialog) closeScheduleForm();
+  });
+
+  elements.connectionDialog.addEventListener("click", (event) => {
+    if (event.target === elements.connectionDialog) closeConnectionDialog();
   });
 }
 
@@ -122,6 +161,33 @@ function renderDashboard() {
   renderWeekTasks();
   renderExams();
   renderSummary();
+}
+
+async function loadSchedules() {
+  updateConnectionState("loading");
+  try {
+    const data = await sendPrivateRequest("list", {
+      filters: { limit: 100 },
+    });
+    schedules = Array.isArray(data.schedules) ? data.schedules : [];
+    renderDashboard();
+    updateConnectionState("connected");
+    return true;
+  } catch (error) {
+    schedules = [];
+    renderDashboard();
+    updateConnectionState("disconnected");
+
+    if (error.code === "UNAUTHORIZED") {
+      clearApiKey();
+      openConnectionDialog();
+      setConnectionError("관리용 키가 올바르지 않습니다. Script Properties 값을 다시 확인해 주세요.");
+    } else {
+      setConnectionError(error.message || "구글 시트에서 일정을 불러오지 못했습니다.");
+      showToast(error.message || "일정을 불러오지 못했습니다.");
+    }
+    return false;
+  }
 }
 
 function renderTodaySchedules() {
@@ -185,6 +251,7 @@ function renderWeekTasks() {
                 <span>${escapeHtml(schedule.subject || "과목 없음")}</span>
                 <span>${escapeHtml(schedule.source)} 등록</span>
                 ${schedule.isPublic ? "<span>포트폴리오 공개</span>" : ""}
+                ${schedule.type === "시험" ? `<span class="task-dday">${formatDday(schedule.due)}</span>` : ""}
               </div>
             </div>
             <button class="task-date" type="button" data-edit-id="${escapeHtml(schedule.id)}" aria-label="${escapeHtml(schedule.title)} 일정 수정">
@@ -202,13 +269,24 @@ function renderExams() {
     .sort((a, b) => new Date(a.due) - new Date(b.due))
     .slice(0, 3);
 
+  const hasUpcomingExam = upcomingExams.length > 0;
+  elements.nearestExamDday.textContent = hasUpcomingExam
+    ? formatDday(upcomingExams[0].due)
+    : "시험 없음";
+  elements.nearestExamDday.classList.toggle("is-empty", !hasUpcomingExam);
+  elements.nearestExamDday.setAttribute(
+    "aria-label",
+    hasUpcomingExam
+      ? `가장 가까운 시험 ${upcomingExams[0].title}, ${formatDday(upcomingExams[0].due)}`
+      : "다가오는 시험 없음",
+  );
+
   elements.examList.innerHTML = upcomingExams.length
     ? upcomingExams.map((exam, index) => {
-        const dday = differenceInDays(new Date(exam.due), today);
         const colors = ["#f3c8d2", "#dcd5f5", "#cfe0f5"];
         return `
           <div class="exam-item" style="--item-color: ${colors[index % colors.length]}">
-            <span class="exam-dday">${dday === 0 ? "D-DAY" : `D-${dday}`}</span>
+            <span class="exam-dday">${formatDday(exam.due)}</span>
             <div class="exam-copy">
               <strong>${escapeHtml(exam.title)}</strong>
               <span>${escapeHtml(exam.subject || "시험")} · ${formatFullDate(exam.due)}</span>
@@ -282,15 +360,13 @@ function closeScheduleForm() {
   elements.dialog.close();
 }
 
-function handleFormSubmit(event) {
+async function handleFormSubmit(event) {
   event.preventDefault();
   if (!elements.form.reportValidity()) return;
 
   const formData = new FormData(elements.form);
-  const id = formData.get("id") || `demo-${Date.now()}`;
-  const existingIndex = schedules.findIndex((item) => item.id === id);
+  const id = String(formData.get("id") || "");
   const schedule = {
-    id,
     title: String(formData.get("title")).trim(),
     type: String(formData.get("type")),
     subject: String(formData.get("subject")).trim(),
@@ -308,36 +384,59 @@ function handleFormSubmit(event) {
     return;
   }
 
-  if (existingIndex >= 0) {
-    schedules[existingIndex] = schedule;
-    showToast("일정을 수정했어요. 현재는 샘플 화면에만 반영됩니다.");
-  } else {
-    schedules.push(schedule);
-    showToast("일정을 추가했어요. 현재는 샘플 화면에만 반영됩니다.");
-  }
+  if (id) schedule.id = id;
 
-  closeScheduleForm();
-  renderDashboard();
+  setScheduleFormBusy(true);
+  try {
+    await sendPrivateRequest(id ? "update" : "create", { data: schedule });
+    closeScheduleForm();
+    await loadSchedules();
+    showToast(id ? "일정을 수정하고 구글 시트에 저장했어요." : "일정을 구글 시트에 저장했어요.");
+  } catch (error) {
+    showToast(error.message || "일정을 저장하지 못했습니다.");
+    if (error.code === "UNAUTHORIZED") {
+      clearApiKey();
+      closeScheduleForm();
+      openConnectionDialog();
+    }
+  } finally {
+    setScheduleFormBusy(false);
+  }
 }
 
-function toggleScheduleComplete(id) {
+async function toggleScheduleComplete(id) {
   const schedule = schedules.find((item) => item.id === id);
   if (!schedule) return;
-  schedule.status = schedule.status === "완료" ? "예정" : "완료";
-  renderDashboard();
-  showToast(schedule.status === "완료" ? "할 일을 완료했어요!" : "완료 표시를 되돌렸어요.");
+  const nextStatus = schedule.status === "완료" ? "예정" : "완료";
+
+  try {
+    await sendPrivateRequest("update", {
+      data: { id: schedule.id, status: nextStatus },
+    });
+    await loadSchedules();
+    showToast(nextStatus === "완료" ? "할 일을 완료했어요!" : "완료 표시를 되돌렸어요.");
+  } catch (error) {
+    showToast(error.message || "완료 상태를 바꾸지 못했습니다.");
+  }
 }
 
-function deleteCurrentSchedule() {
+async function deleteCurrentSchedule() {
   const id = elements.form.elements.id.value;
   const schedule = schedules.find((item) => item.id === id);
   if (!schedule) return;
   if (!window.confirm(`‘${schedule.title}’ 일정을 삭제할까요?`)) return;
 
-  schedules = schedules.filter((item) => item.id !== id);
-  closeScheduleForm();
-  renderDashboard();
-  showToast("일정을 삭제했어요.");
+  setScheduleFormBusy(true);
+  try {
+    await sendPrivateRequest("delete", { id });
+    closeScheduleForm();
+    await loadSchedules();
+    showToast("일정을 구글 시트에서 삭제했어요.");
+  } catch (error) {
+    showToast(error.message || "일정을 삭제하지 못했습니다.");
+  } finally {
+    setScheduleFormBusy(false);
+  }
 }
 
 function setDefaultFormDates() {
@@ -355,38 +454,219 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => elements.toast.classList.remove("is-visible"), 2800);
 }
 
-function createDemoSchedules() {
-  return [
-    makeSchedule("demo-1", "영어 단어 테스트", "시험", "영어", 0, 8, 40, 9, 10, "높음", "예정", "앱", false),
-    makeSchedule("demo-2", "수학 함수 문제집", "과제", "수학", 0, 16, 30, 17, 30, "높음", "예정", "채팅", true),
-    makeSchedule("demo-3", "과학 탐구 보고서 정리", "공부", "과학", 0, 19, 0, 20, 30, "보통", "예정", "앱", false),
-    makeSchedule("demo-4", "문학 작품 분석 노트", "과제", "국어", 1, 18, 0, 19, 0, "보통", "예정", "앱", true),
-    makeSchedule("demo-5", "수학 모의고사 오답", "공부", "수학", 2, 20, 0, 21, 20, "높음", "완료", "채팅", false),
-    makeSchedule("demo-6", "한국사 수행평가 자료 조사", "과제", "한국사", 3, 18, 30, 20, 0, "높음", "예정", "앱", false),
-    makeSchedule("demo-7", "과학 단원 평가", "시험", "과학", 4, 10, 0, 10, 50, "높음", "예정", "채팅", false),
-    makeSchedule("demo-8", "영어 듣기 복습", "공부", "영어", -1, 19, 0, 19, 40, "낮음", "완료", "앱", false),
-    makeSchedule("demo-9", "수학 기말고사", "시험", "수학", 11, 9, 0, 10, 0, "높음", "예정", "앱", false),
-  ];
+function openConnectionDialog() {
+  elements.connectionForm.reset();
+  elements.connectionHelp.textContent = getApiKey()
+    ? "새 관리용 키를 입력하면 현재 연결을 바꿀 수 있습니다."
+    : "관리용 키는 다른 사람에게 알려 주거나 GitHub에 올리지 마세요.";
+  elements.connectionHelp.classList.remove("is-error");
+  elements.disconnectButton.classList.toggle("is-hidden", !getApiKey());
+  if (!elements.connectionDialog.open) elements.connectionDialog.showModal();
+  requestAnimationFrame(() => elements.apiKeyInput.focus());
 }
 
-function makeSchedule(id, title, type, subject, dayOffset, startHour, startMinute, dueHour, dueMinute, priority, status, source, isPublic) {
-  const start = addDays(today, dayOffset);
-  start.setHours(startHour, startMinute, 0, 0);
-  const due = addDays(today, dayOffset);
-  due.setHours(dueHour, dueMinute, 0, 0);
-  return {
-    id,
-    title,
-    type,
-    subject,
-    start: start.toISOString(),
-    due: due.toISOString(),
-    priority,
-    status,
-    memo: "",
-    source,
-    isPublic,
+function closeConnectionDialog() {
+  elements.connectionDialog.close();
+}
+
+async function handleConnectionSubmit(event) {
+  event.preventDefault();
+  if (!elements.connectionForm.reportValidity()) return;
+
+  const key = elements.apiKeyInput.value.trim();
+  setApiKey(key);
+  setConnectionBusy(true);
+  const connected = await loadSchedules();
+  setConnectionBusy(false);
+
+  if (connected) {
+    closeConnectionDialog();
+    showToast("구글 시트와 연결했어요.");
+  }
+}
+
+function disconnectScheduleApi() {
+  clearApiKey();
+  schedules = [];
+  renderDashboard();
+  updateConnectionState("disconnected");
+  closeConnectionDialog();
+  showToast("이 브라우저 탭의 시트 연결을 해제했어요.");
+}
+
+function setConnectionBusy(isBusy) {
+  elements.apiKeyInput.disabled = isBusy;
+  elements.connectButton.disabled = isBusy;
+  elements.connectButton.textContent = isBusy ? "연결 중…" : "연결하기";
+}
+
+function setScheduleFormBusy(isBusy) {
+  elements.form.querySelectorAll("button, input, select, textarea").forEach((control) => {
+    control.disabled = isBusy;
+  });
+}
+
+function updateConnectionState(state) {
+  elements.connectionButton.classList.toggle("is-connected", state === "connected");
+  elements.connectionButton.classList.toggle("is-loading", state === "loading");
+  elements.connectionLabel.textContent = state === "connected"
+    ? "구글 시트 연결됨"
+    : state === "loading"
+      ? "일정 불러오는 중"
+      : "시트 연결 필요";
+}
+
+function setConnectionError(message) {
+  elements.connectionHelp.textContent = message;
+  elements.connectionHelp.classList.add("is-error");
+}
+
+function getApiKey() {
+  try {
+    return window.sessionStorage.getItem(SESSION_KEY_NAME) || memoryApiKey;
+  } catch (error) {
+    return memoryApiKey;
+  }
+}
+
+function setApiKey(value) {
+  memoryApiKey = String(value || "");
+  try {
+    window.sessionStorage.setItem(SESSION_KEY_NAME, memoryApiKey);
+  } catch (error) {
+    // file:// 미리보기처럼 저장소를 쓸 수 없는 환경에서는 메모리에만 보관합니다.
+  }
+}
+
+function clearApiKey() {
+  memoryApiKey = "";
+  try {
+    window.sessionStorage.removeItem(SESSION_KEY_NAME);
+  } catch (error) {
+    // 저장소를 쓸 수 없는 환경에서는 메모리 값만 비웁니다.
+  }
+}
+
+async function sendPrivateRequest(action, payload = {}) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    throw createApiError("API_KEY_REQUIRED", "구글 시트 연결이 필요합니다.");
+  }
+
+  const requestId = createRequestId();
+  const requestBody = {
+    action,
+    requestId,
+    apiKey,
+    ...payload,
   };
+
+  try {
+    await fetch(SCHEDULE_API_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8",
+      },
+      body: JSON.stringify(requestBody),
+    });
+  } catch (error) {
+    throw createApiError("NETWORK_ERROR", "웹 앱으로 요청을 보내지 못했습니다. 인터넷 연결을 확인해 주세요.");
+  }
+
+  try {
+    return await waitForRequestResult(requestId);
+  } catch (error) {
+    if (error.code === "UNAUTHORIZED") {
+      clearApiKey();
+      updateConnectionState("disconnected");
+    }
+    throw error;
+  }
+}
+
+async function waitForRequestResult(requestId) {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const result = await jsonpRequest({ action: "status", requestId });
+
+    if (result && result.pending) {
+      await wait(350 + attempt * 80);
+      continue;
+    }
+
+    if (result && result.ok) return result.data || {};
+
+    if (result && result.error && result.error.code === "RESULT_NOT_FOUND" && attempt < 3) {
+      await wait(350);
+      continue;
+    }
+
+    const error = result && result.error ? result.error : {};
+    throw createApiError(error.code || "REQUEST_FAILED", error.message || "일정을 처리하지 못했습니다.");
+  }
+
+  throw createApiError("REQUEST_TIMEOUT", "처리 시간이 길어지고 있습니다. 잠시 후 다시 시도해 주세요.");
+}
+
+function jsonpRequest(parameters) {
+  return new Promise((resolve, reject) => {
+    const callbackName = `scheduleCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    const script = document.createElement("script");
+    const timeoutId = window.setTimeout(() => {
+      cleanup();
+      reject(createApiError("NETWORK_TIMEOUT", "웹 앱 응답을 확인하지 못했습니다."));
+    }, 10000);
+
+    function cleanup() {
+      window.clearTimeout(timeoutId);
+      script.remove();
+      try {
+        delete window[callbackName];
+      } catch (error) {
+        window[callbackName] = undefined;
+      }
+    }
+
+    window[callbackName] = (result) => {
+      cleanup();
+      resolve(result);
+    };
+
+    script.onerror = () => {
+      cleanup();
+      reject(createApiError("NETWORK_ERROR", "웹 앱 결과를 불러오지 못했습니다."));
+    };
+
+    const query = new URLSearchParams({
+      ...parameters,
+      callback: callbackName,
+      cacheBust: String(Date.now()),
+    });
+    script.src = `${SCHEDULE_API_URL}?${query.toString()}`;
+    document.head.appendChild(script);
+  });
+}
+
+function createRequestId() {
+  if (window.crypto && typeof window.crypto.randomUUID === "function") {
+    return window.crypto.randomUUID().replaceAll("-", "");
+  }
+  return `request_${Date.now()}_${Math.random().toString(36).slice(2, 14)}`;
+}
+
+function createApiError(code, message) {
+  const error = new Error(message);
+  error.code = code;
+  return error;
+}
+
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
+function handleUnexpectedError(error) {
+  updateConnectionState("disconnected");
+  showToast(error && error.message ? error.message : "화면을 준비하는 중 오류가 발생했습니다.");
 }
 
 function getTypeMeta(type) {
@@ -423,6 +703,11 @@ function differenceInDays(future, base) {
   const futureDay = startOfDay(future);
   const baseDay = startOfDay(base);
   return Math.max(0, Math.round((futureDay - baseDay) / 86_400_000));
+}
+
+function formatDday(value) {
+  const days = differenceInDays(new Date(value), today);
+  return days === 0 ? "D-DAY" : `D-${days}`;
 }
 
 function formatTime(value) {
