@@ -8,7 +8,7 @@ const TYPE_META = {
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 const SCHEDULE_API_URL = "https://script.google.com/macros/s/AKfycbx9xsjYh3dnLCrZN6Ta8nlB8AHDpiQQ32DNfENSXC9QHR6mUkMZGi2zCLsIwMlMaueL/exec";
-const SESSION_KEY_NAME = "plan-d-schedule-api-key";
+const API_KEY_STORAGE_NAME = "plan-d-schedule-api-key";
 const today = startOfDay(new Date());
 let schedules = [];
 let activeFilter = "all";
@@ -491,7 +491,7 @@ function disconnectScheduleApi() {
   renderDashboard();
   updateConnectionState("disconnected");
   closeConnectionDialog();
-  showToast("이 브라우저 탭의 시트 연결을 해제했어요.");
+  showToast("이 기기의 시트 연결을 해제했어요.");
 }
 
 function setConnectionBusy(isBusy) {
@@ -523,7 +523,17 @@ function setConnectionError(message) {
 
 function getApiKey() {
   try {
-    return window.sessionStorage.getItem(SESSION_KEY_NAME) || memoryApiKey;
+    const savedKey = window.localStorage.getItem(API_KEY_STORAGE_NAME);
+    if (savedKey) return savedKey;
+
+    const previousSessionKey = window.sessionStorage.getItem(API_KEY_STORAGE_NAME);
+    if (previousSessionKey) {
+      window.localStorage.setItem(API_KEY_STORAGE_NAME, previousSessionKey);
+      window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
+      return previousSessionKey;
+    }
+
+    return memoryApiKey;
   } catch (error) {
     return memoryApiKey;
   }
@@ -532,7 +542,8 @@ function getApiKey() {
 function setApiKey(value) {
   memoryApiKey = String(value || "");
   try {
-    window.sessionStorage.setItem(SESSION_KEY_NAME, memoryApiKey);
+    window.localStorage.setItem(API_KEY_STORAGE_NAME, memoryApiKey);
+    window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
   } catch (error) {
     // file:// 미리보기처럼 저장소를 쓸 수 없는 환경에서는 메모리에만 보관합니다.
   }
@@ -541,7 +552,8 @@ function setApiKey(value) {
 function clearApiKey() {
   memoryApiKey = "";
   try {
-    window.sessionStorage.removeItem(SESSION_KEY_NAME);
+    window.localStorage.removeItem(API_KEY_STORAGE_NAME);
+    window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
   } catch (error) {
     // 저장소를 쓸 수 없는 환경에서는 메모리 값만 비웁니다.
   }
