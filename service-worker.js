@@ -1,9 +1,9 @@
-const CACHE_NAME = 'portfolio-pro-v13';
+const CACHE_NAME = 'portfolio-pro-v14';
 const APP_SHELL = [
   './',
   './index.html',
   './styles/final.html',
-  './assets/hero-character-clay-alt-02-hands-fixed.png',
+  './assets/hero-character-clay-alt-03-hand-resting.png',
   './manifest.webmanifest',
   './favicon.ico',
   './icons/app-icon.svg',
