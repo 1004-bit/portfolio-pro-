@@ -12,8 +12,8 @@
   --orange: #ffb36b;
   --lavender: #c7b8ff;
   --highlighter: rgba(255, 230, 109, 0.68);
-  --hand-font: "Segoe Print", "Bradley Hand", "Comic Sans MS", "Apple SD Gothic Neo", cursive;
-  --body-font: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", Arial, sans-serif;
+  --hand-font: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Arial, sans-serif;
+  --body-font: "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", Arial, sans-serif;
 }
 
 * {
