@@ -7,7 +7,7 @@ const TYPE_META = {
 };
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
-const SCHEDULE_API_URL = "https://script.google.com/macros/s/AKfycbxc3ADiqL34tQq8ykJfpPp-th4gLPZNoHZjc4oMwHA8pE63T7_3-Fc0v7iXvan9dfS7/exec";
+const SCHEDULE_API_URL = "https://script.google.com/macros/s/AKfycbx9xsjYh3dnLCrZN6Ta8nlB8AHDpiQQ32DNfENSXC9QHR6mUkMZGi2zCLsIwMlMaueL/exec";
 const SESSION_KEY_NAME = "plan-d-schedule-api-key";
 const today = startOfDay(new Date());
 let schedules = [];
