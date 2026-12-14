@@ -1053,13 +1053,54 @@
     .contact-button-email {
       border: 1px solid var(--line);
       background: var(--lavender-soft);
-      color: var(--muted);
-      cursor: not-allowed;
-      opacity: 0.72;
+      color: var(--ink);
+    }
+
+    .contact-button-email:hover {
+      box-shadow: 0 12px 26px rgba(28, 25, 45, 0.1);
+      transform: translateY(-3px);
+    }
+
+    .contact-button:disabled {
+      box-shadow: none;
+      cursor: wait;
+      opacity: 0.58;
+      transform: none;
     }
 
     .contact-status {
       min-height: 20px;
+    }
+
+    .contact-status[data-state="success"] {
+      color: var(--violet);
+      font-weight: 800;
+    }
+
+    .contact-status[data-state="error"] {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .contact-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .contact-count {
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .contact-honeypot {
+      position: absolute;
+      left: -10000px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
     }
 
     .footer {
@@ -2344,7 +2385,7 @@
         <div class="section-heading">
           <div>
             <p class="section-kicker">05 — Contact</p>
-            <p class="section-note">작성한 내용은 이 페이지에 저장되지 않습니다.</p>
+            <p class="section-note">이메일 문의는 관리자 구글 시트에 안전하게 저장됩니다.</p>
           </div>
           <h2>함께 만들 이야기나 궁금한 점을 남겨 주세요</h2>
         </div>
@@ -2353,9 +2394,9 @@
           <div class="contact-copy">
             <div>
               <p class="card-index">Direct Message</p>
-              <h3>간단히 작성하고<br>카톡으로 보내기</h3>
+              <h3>간단히 작성하고<br>원하는 방법으로 보내기</h3>
             </div>
-            <p>카톡 버튼을 누르면 작성한 글을 복사하고 카카오톡 1:1 채팅을 새 창으로 엽니다.</p>
+            <p>카톡으로 바로 이어가거나, 이메일 알림으로 문의를 남길 수 있습니다.</p>
           </div>
 
           <form class="contact-form" id="contact-form">
@@ -2374,15 +2415,23 @@
             </div>
 
             <div class="contact-field">
-              <label for="contact-message">내용</label>
-              <textarea id="contact-message" name="message" maxlength="1000" required></textarea>
+              <div class="contact-label-row">
+                <label for="contact-message">내용</label>
+                <span class="contact-count" id="contact-count">0 / 500</span>
+              </div>
+              <textarea id="contact-message" name="message" maxlength="500" required></textarea>
+            </div>
+
+            <div class="contact-honeypot" aria-hidden="true">
+              <label for="contact-website">웹사이트</label>
+              <input id="contact-website" name="website" type="text" tabindex="-1" autocomplete="off">
             </div>
 
             <div class="contact-actions">
-              <button class="contact-button contact-button-kakao" type="submit">카톡으로 문의</button>
-              <button class="contact-button contact-button-email" type="button" disabled title="다음 단계에서 연결할 예정입니다">이메일 알림 보내기</button>
+              <button class="contact-button contact-button-kakao" id="contact-kakao-button" type="button">카톡으로 문의</button>
+              <button class="contact-button contact-button-email" id="contact-email-button" type="button">이메일 알림 보내기</button>
             </div>
-            <p class="contact-status" id="contact-status" role="status" aria-live="polite">이메일 알림은 다음 단계에서 연결할 예정입니다.</p>
+            <p class="contact-status" id="contact-status" role="status" aria-live="polite">하루 20건, 내용은 500자까지 받을 수 있습니다.</p>
           </form>
         </div>
       </section>
@@ -2926,7 +2975,32 @@
 
       const contactForm = document.querySelector('#contact-form');
       const contactStatus = document.querySelector('#contact-status');
+      const contactMessage = document.querySelector('#contact-message');
+      const contactCount = document.querySelector('#contact-count');
+      const contactKakaoButton = document.querySelector('#contact-kakao-button');
+      const contactEmailButton = document.querySelector('#contact-email-button');
       const kakaoChatUrl = 'https://open.kakao.com/o/sD8ffn1i';
+      const appsScriptWebAppUrl = 'https://script.google.com/macros/s/AKfycbwMv2OcuunZ2Jk8anHi8wGJrvZ0oY8P8k8i7_7xLOjsSag4p4trle2_tRKkSi9NOQrGUw/exec';
+
+      const setContactStatus = (message, state = '') => {
+        contactStatus.textContent = message;
+        contactStatus.dataset.state = state;
+      };
+
+      const getContactData = () => {
+        const formData = new FormData(contactForm);
+        return {
+          name: String(formData.get('name')).trim(),
+          type: String(formData.get('type')).trim(),
+          message: String(formData.get('message')).trim(),
+          website: String(formData.get('website')).trim()
+        };
+      };
+
+      const createRequestId = () => {
+        if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+        return `req_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+      };
 
       const copyText = async (text) => {
         if (navigator.clipboard && window.isSecureContext) {
@@ -2946,18 +3020,21 @@
         if (!copied) throw new Error('copy failed');
       };
 
-      contactForm?.addEventListener('submit', async (event) => {
-        event.preventDefault();
+      contactMessage?.addEventListener('input', () => {
+        contactCount.textContent = `${contactMessage.value.length} / 500`;
+      });
+
+      contactKakaoButton?.addEventListener('click', async () => {
         if (!contactForm.reportValidity()) return;
 
-        const formData = new FormData(contactForm);
+        const data = getContactData();
         const contactText = [
           '[포트폴리오 문의]',
-          `이름: ${String(formData.get('name')).trim()}`,
-          `문의 종류: ${String(formData.get('type')).trim()}`,
+          `이름: ${data.name}`,
+          `문의 종류: ${data.type}`,
           '',
           '내용:',
-          String(formData.get('message')).trim()
+          data.message
         ].join('\n');
 
         const copyTask = copyText(contactText);
@@ -2965,9 +3042,98 @@
 
         try {
           await copyTask;
-          contactStatus.textContent = '문의 내용이 복사되었습니다. 열린 카카오톡 채팅창에 붙여넣어 주세요.';
+          setContactStatus('문의 내용이 복사되었습니다. 열린 카카오톡 채팅창에 붙여넣어 주세요.', 'success');
         } catch (error) {
-          contactStatus.textContent = '카카오톡은 열었지만 자동 복사에 실패했습니다. 내용을 직접 복사해 주세요.';
+          setContactStatus('카카오톡은 열었지만 자동 복사에 실패했습니다. 내용을 직접 복사해 주세요.', 'error');
+        }
+      });
+
+      const getJsonpStatus = (requestId, attempt) => new Promise((resolve, reject) => {
+        const callbackName = `portfolioContact_${requestId.replace(/[^A-Za-z0-9_$]/g, '')}_${attempt}`;
+        const script = document.createElement('script');
+        const timeoutId = window.setTimeout(() => {
+          cleanup();
+          reject(new Error('상태 확인 시간이 초과되었습니다.'));
+        }, 6000);
+
+        const cleanup = () => {
+          window.clearTimeout(timeoutId);
+          script.remove();
+          delete window[callbackName];
+        };
+
+        window[callbackName] = (result) => {
+          cleanup();
+          resolve(result);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('상태 확인에 실패했습니다.'));
+        };
+
+        const query = new URLSearchParams({
+          action: 'status',
+          requestId,
+          callback: callbackName,
+          _: String(Date.now())
+        });
+        script.src = `${appsScriptWebAppUrl}?${query.toString()}`;
+        document.head.append(script);
+      });
+
+      const waitForContactResult = async (requestId) => {
+        for (let attempt = 0; attempt < 20; attempt += 1) {
+          const result = await getJsonpStatus(requestId, attempt);
+          if (result.status !== 'pending') return result;
+          await new Promise((resolve) => window.setTimeout(resolve, 750));
+        }
+        throw new Error('처리 시간이 길어지고 있습니다. 시트에서 접수 여부를 확인해 주세요.');
+      };
+
+      contactEmailButton?.addEventListener('click', async () => {
+        if (!contactForm.reportValidity()) return;
+        if (!appsScriptWebAppUrl.startsWith('https://script.google.com/macros/s/') ||
+            !appsScriptWebAppUrl.endsWith('/exec')) {
+          setContactStatus('Apps Script 웹 앱 주소를 먼저 연결해 주세요.', 'error');
+          return;
+        }
+
+        const data = getContactData();
+        if (!data.name || !data.message) {
+          setContactStatus('이름과 내용을 입력해 주세요.', 'error');
+          return;
+        }
+
+        const requestId = createRequestId();
+        contactEmailButton.disabled = true;
+        contactEmailButton.textContent = '전송 중…';
+        setContactStatus('문의 내용을 전송하고 있습니다.');
+
+        try {
+          fetch(appsScriptWebAppUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            cache: 'no-store',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+            body: JSON.stringify({ requestId, ...data })
+          }).catch(() => {});
+
+          const result = await waitForContactResult(requestId);
+          if (result.status !== 'success') {
+            throw new Error(result.message || '전송에 실패했습니다.');
+          }
+
+          contactForm.reset();
+          contactCount.textContent = '0 / 500';
+          setContactStatus('전송됨', 'success');
+        } catch (error) {
+          const failureMessage = error.message || '이메일 전송에 실패했습니다.';
+          setContactStatus(`${failureMessage} 카톡으로 문의해 주세요.`, 'error');
+        } finally {
+          contactEmailButton.disabled = false;
+          contactEmailButton.textContent = '이메일 알림 보내기';
         }
       });
 
