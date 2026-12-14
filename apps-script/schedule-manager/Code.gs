@@ -111,7 +111,7 @@ function doGet(e) {
         ok: true,
         data: {
           service: 'student-schedule-api',
-          version: '1.0.0',
+          version: '1.1.0',
           configured: isConfigured_(),
           timeZone: SCHEDULE_CONFIG.TIME_ZONE
         }
@@ -313,7 +313,18 @@ function validateSchedule_(input, existing) {
     memo: hasOwn_(input, 'memo') ? input.memo : existing.memo,
     source: hasOwn_(input, 'source') ? input.source : existing.source,
     isPublic: hasOwn_(input, 'isPublic') ? input.isPublic : existing.isPublic
-  } : input;
+  } : {
+    title: input.title,
+    type: input.type || '개인',
+    subject: input.subject || '',
+    start: input.start || new Date(),
+    due: input.due || '',
+    priority: input.priority || '보통',
+    status: input.status || '예정',
+    memo: input.memo || '',
+    source: input.source || '앱',
+    isPublic: input.isPublic || false
+  };
 
   const title = normalizeSingleLine_(merged.title);
   const subject = normalizeSingleLine_(merged.subject || '');
@@ -322,8 +333,8 @@ function validateSchedule_(input, existing) {
   const priority = validateChoice_('중요도', merged.priority || '보통', SCHEDULE_CONFIG.ALLOWED_PRIORITIES);
   const status = validateChoice_('상태', merged.status || '예정', SCHEDULE_CONFIG.ALLOWED_STATUSES);
   const source = validateChoice_('등록 경로', merged.source || '앱', SCHEDULE_CONFIG.ALLOWED_SOURCES);
-  const start = parseDate_(merged.start, '시작');
-  const due = parseDate_(merged.due, '마감');
+  const start = parseDate_(merged.start || new Date(), '시작');
+  const due = parseDate_(merged.due || new Date(start.getTime() + 60 * 60 * 1000), '마감');
 
   if (!title || title.length > SCHEDULE_CONFIG.TITLE_MAX_LENGTH) {
     throw scheduleError_('INVALID_TITLE', '제목은 1자 이상 60자 이하로 입력해 주세요.');

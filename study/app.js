@@ -366,20 +366,32 @@ async function handleFormSubmit(event) {
 
   const formData = new FormData(elements.form);
   const id = String(formData.get("id") || "");
+  const defaultStart = new Date();
+  defaultStart.setMinutes(Math.ceil(defaultStart.getMinutes() / 30) * 30, 0, 0);
+  const startInput = String(formData.get("start") || "");
+  const dueInput = String(formData.get("due") || "");
+  const startDate = startInput ? new Date(startInput) : defaultStart;
+  const dueDate = dueInput ? new Date(dueInput) : new Date(startDate.getTime() + 60 * 60 * 1000);
+
+  if (!Number.isFinite(startDate.getTime()) || !Number.isFinite(dueDate.getTime())) {
+    showToast("시작과 마감 날짜를 확인해 주세요.");
+    return;
+  }
+
   const schedule = {
     title: String(formData.get("title")).trim(),
-    type: String(formData.get("type")),
+    type: String(formData.get("type") || "개인"),
     subject: String(formData.get("subject")).trim(),
-    start: new Date(String(formData.get("start"))).toISOString(),
-    due: new Date(String(formData.get("due"))).toISOString(),
-    priority: String(formData.get("priority")),
-    status: String(formData.get("status")),
+    start: startDate.toISOString(),
+    due: dueDate.toISOString(),
+    priority: String(formData.get("priority") || "보통"),
+    status: String(formData.get("status") || "예정"),
     memo: String(formData.get("memo")).trim(),
     source: "앱",
     isPublic: formData.get("isPublic") === "on",
   };
 
-  if (new Date(schedule.due) < new Date(schedule.start)) {
+  if (dueDate < startDate) {
     showToast("마감 시각은 시작 시각보다 늦어야 해요.");
     return;
   }

@@ -10,7 +10,7 @@
     />
     <title>Plan:D | 나의 스터디 플래너</title>
     <link rel="stylesheet" href="./style.css?v=20261214-font-fix" />
-    <script src="./app.js?v=20261214-remember-key" defer></script>
+    <script src="./app.js?v=20261214-required-only" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#dashboard">대시보드로 바로가기</a>
@@ -220,12 +220,12 @@
             <input id="schedule-subject" name="subject" type="text" maxlength="20" placeholder="예: 수학" />
           </div>
           <div class="field">
-            <label for="schedule-start">시작</label>
-            <input id="schedule-start" name="start" type="datetime-local" required />
+            <label for="schedule-start">시작 <span>(선택)</span></label>
+            <input id="schedule-start" name="start" type="datetime-local" />
           </div>
           <div class="field">
-            <label for="schedule-due">마감</label>
-            <input id="schedule-due" name="due" type="datetime-local" required />
+            <label for="schedule-due">마감 <span>(선택)</span></label>
+            <input id="schedule-due" name="due" type="datetime-local" />
           </div>
           <div class="field">
             <label for="schedule-priority">중요도</label>
