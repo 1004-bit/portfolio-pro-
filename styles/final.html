@@ -642,6 +642,54 @@
       letter-spacing: -0.02em;
     }
 
+    .schedule-preview {
+      display: grid;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.24);
+    }
+
+    .schedule-preview-label {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 800;
+      opacity: 0.72;
+    }
+
+    .schedule-preview-list {
+      display: grid;
+      gap: 6px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .schedule-preview-item {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 14px;
+    }
+
+    .schedule-preview-title {
+      overflow: hidden;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .schedule-preview-date {
+      flex: 0 0 auto;
+      font-weight: 800;
+      opacity: 0.72;
+    }
+
     .project-details {
       display: grid;
       gap: 12px;
@@ -2565,15 +2613,17 @@
           number: '02',
           category: 'Study',
           title: '일정·공부 앱',
-          status: '준비 중',
-          summary: '완성 후 해결한 문제와 AI 활용 과정, 주요 기능을 공개합니다.',
+          status: '앱 연결 완료',
+          summary: '일정을 등록하고 완료 상태를 관리하며, 공개로 선택한 일정만 포트폴리오에 보여 줍니다.',
           image: '',
           imageAlt: '',
-          link: '',
-          problem: '',
-          aiUse: '',
-          features: [],
-          tools: []
+          link: '../study/',
+          directOpen: true,
+          problem: '수업, 과제, 시험, 공부 일정을 한곳에서 정리하고 오늘 할 일을 빠르게 확인할 수 있어야 했습니다.',
+          aiUse: 'AI와 함께 화면 구조와 데이터 흐름을 설계하고, Apps Script 웹 앱을 통해 구글 시트에 일정을 저장하도록 구현했습니다.',
+          features: ['일정 등록·조회·수정·완료·삭제', '시험 D-day 표시', '구글 시트 저장', '포트폴리오 공개 일정 선택'],
+          tools: ['HTML', 'CSS', 'JavaScript', 'Google Apps Script', 'Google Sheets'],
+          schedulePreview: []
         },
         {
           number: '03',
@@ -2705,8 +2755,12 @@
         card.tabIndex = 0;
         card.dataset.projectIndex = index;
         card.setAttribute('role', 'button');
-        card.setAttribute('aria-haspopup', 'dialog');
-        card.setAttribute('aria-label', `${project.title} 상세 보기, 현재 상태 ${project.status}`);
+        if (project.directOpen) {
+          card.setAttribute('aria-label', `${project.title} 열기, 현재 상태 ${project.status}`);
+        } else {
+          card.setAttribute('aria-haspopup', 'dialog');
+          card.setAttribute('aria-label', `${project.title} 상세 보기, 현재 상태 ${project.status}`);
+        }
 
         media.append(mediaLabel);
         if (project.image) {
@@ -2720,9 +2774,20 @@
         );
         bottom.append(
           makeElement('h3', '', project.title),
-          makeElement('p', '', project.summary),
-          makeElement('span', 'card-action', '상세 보기 →')
+          makeElement('p', '', project.summary)
         );
+
+        if (project.schedulePreview) {
+          const preview = makeElement('div', 'schedule-preview');
+          preview.setAttribute('aria-live', 'polite');
+          preview.append(
+            makeElement('p', 'schedule-preview-label', '공개 일정 · 불러오는 중…'),
+            makeElement('ul', 'schedule-preview-list')
+          );
+          bottom.append(preview);
+        }
+
+        bottom.append(makeElement('span', 'card-action', project.directOpen ? '일정관리 앱 열기 →' : '상세 보기 →'));
 
         card.append(media, top, bottom);
         return card;
@@ -2730,6 +2795,84 @@
 
       const projectGrid = document.querySelector('#project-grid');
       projectGrid.replaceChildren(...PROJECTS.map(makeProjectCard));
+
+      const SCHEDULE_API_URL = 'https://script.google.com/macros/s/AKfycbx9xsjYh3dnLCrZN6Ta8nlB8AHDpiQQ32DNfENSXC9QHR6mUkMZGi2zCLsIwMlMaueL/exec';
+
+      const requestPublicSchedules = () => new Promise((resolve, reject) => {
+        const callbackName = `portfolioScheduleCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        const script = document.createElement('script');
+        const timeoutId = window.setTimeout(() => {
+          cleanup();
+          reject(new Error('공개 일정 요청 시간이 초과되었습니다.'));
+        }, 10000);
+
+        const cleanup = () => {
+          window.clearTimeout(timeoutId);
+          script.remove();
+          try {
+            delete window[callbackName];
+          } catch (error) {
+            window[callbackName] = undefined;
+          }
+        };
+
+        window[callbackName] = (result) => {
+          cleanup();
+          resolve(result);
+        };
+        script.onerror = () => {
+          cleanup();
+          reject(new Error('공개 일정을 불러오지 못했습니다.'));
+        };
+
+        const query = new URLSearchParams({
+          action: 'public',
+          callback: callbackName,
+          cacheBust: String(Date.now())
+        });
+        script.src = `${SCHEDULE_API_URL}?${query.toString()}`;
+        document.head.append(script);
+      });
+
+      const updateSchedulePreview = async () => {
+        const card = projectGrid.querySelector('[data-project-index="1"]');
+        const label = card?.querySelector('.schedule-preview-label');
+        const list = card?.querySelector('.schedule-preview-list');
+        if (!card || !label || !list) return;
+
+        try {
+          const result = await requestPublicSchedules();
+          if (!result?.ok) throw new Error(result?.error?.message || '공개 일정 응답이 올바르지 않습니다.');
+
+          const schedules = Array.isArray(result.data?.schedules) ? result.data.schedules.slice(0, 3) : [];
+          if (!schedules.length) {
+            label.textContent = '공개로 선택한 예정 일정이 없습니다.';
+            return;
+          }
+
+          label.textContent = `공개 일정 ${schedules.length}개`;
+          const dateFormatter = new Intl.DateTimeFormat('ko-KR', {
+            month: 'numeric',
+            day: 'numeric',
+            weekday: 'short',
+            timeZone: 'Asia/Seoul'
+          });
+
+          list.replaceChildren(...schedules.map((schedule) => {
+            const item = makeElement('li', 'schedule-preview-item');
+            item.append(
+              makeElement('span', 'schedule-preview-title', schedule.title || '제목 없는 일정'),
+              makeElement('time', 'schedule-preview-date', dateFormatter.format(new Date(schedule.start)))
+            );
+            return item;
+          }));
+        } catch (error) {
+          label.textContent = '공개 일정을 불러오지 못했습니다.';
+          console.warn('포트폴리오 공개 일정 연결 실패:', error);
+        }
+      };
+
+      updateSchedulePreview();
 
       const phoneStage = document.querySelector('#phone-stage');
       const phoneVisual = document.querySelector('#phone-visual');
@@ -2903,12 +3046,22 @@
 
       projectGrid.querySelectorAll('.project-card').forEach((card) => {
         card.addEventListener('click', () => {
+          const project = PROJECTS[Number(card.dataset.projectIndex)];
+          if (project?.directOpen && project.link) {
+            window.location.href = project.link;
+            return;
+          }
           openProject(Number(card.dataset.projectIndex), card);
         });
 
         card.addEventListener('keydown', (event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
+          const project = PROJECTS[Number(card.dataset.projectIndex)];
+          if (project?.directOpen && project.link) {
+            window.location.href = project.link;
+            return;
+          }
           openProject(Number(card.dataset.projectIndex), card);
         });
       });
