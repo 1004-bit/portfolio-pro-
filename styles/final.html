@@ -983,6 +983,10 @@
       transition: transform 0.25s ease, box-shadow 0.25s ease;
     }
 
+    .footer-link-kakao {
+      background: var(--lime);
+    }
+
     a.footer-link:hover {
       box-shadow: 0 12px 26px rgba(28, 25, 45, 0.12);
       transform: translateY(-3px);
@@ -993,6 +997,22 @@
       background: transparent;
       color: #44424a;
       cursor: default;
+    }
+
+    .footer-legal {
+      display: flex;
+      grid-column: 1 / -1;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(23, 23, 25, 0.14);
+      color: #44424a;
+      font-size: 14px;
+    }
+
+    .footer-legal p {
+      margin: 0;
     }
 
     .js .reveal {
@@ -1528,6 +1548,11 @@
 
       .footer-actions {
         justify-content: start;
+      }
+
+      .footer-legal {
+        flex-direction: column;
+        align-items: flex-start;
       }
 
       .hero::before,
@@ -2206,8 +2231,13 @@
         <p class="footer-meta">과정 이름 · 기간: 확정 예정 / 마지막 업데이트: 2026.12</p>
       </div>
       <div class="footer-actions">
-        <a class="footer-link" href="https://github.com/1004-bit/portfolio-pro-" target="_blank" rel="noreferrer">GitHub 저장소 ↗</a>
+        <a class="footer-link footer-link-kakao" href="https://open.kakao.com/o/sD8ffn1i" target="_blank" rel="noopener noreferrer" aria-label="카카오톡 1대1 채팅 새 창에서 열기">카카오톡 1:1 채팅 ↗</a>
+        <a class="footer-link" href="https://github.com/1004-bit/portfolio-pro-" target="_blank" rel="noopener noreferrer">GitHub 저장소 ↗</a>
         <a class="footer-link" href="#top">위로 가기 ↑</a>
+      </div>
+      <div class="footer-legal">
+        <p>개인정보 보호를 위해 학교명·학번·개인 연락처는 공개하지 않습니다.</p>
+        <p>© 2026 조진수</p>
       </div>
     </footer>
   </div>
