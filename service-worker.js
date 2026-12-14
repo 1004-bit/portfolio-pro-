@@ -1,4 +1,4 @@
-const CACHE_NAME = 'portfolio-pro-v14';
+const CACHE_NAME = 'portfolio-pro-v15';
 const APP_SHELL = [
   './',
   './index.html',
@@ -63,6 +63,11 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.endsWith('/data/meals.json')) {
     event.respondWith(networkFirst(request, './data/meals.json'));
+    return;
+  }
+
+  if (url.pathname.includes('/study/')) {
+    event.respondWith(networkFirst(request));
     return;
   }
 
