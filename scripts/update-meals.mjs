@@ -1,10 +1,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
+const apiKey = process.env.NEIS_API_KEY;
 const officeCode = process.env.NEIS_OFFICE_CODE;
 const schoolCode = process.env.NEIS_SCHOOL_CODE;
 
-if (!officeCode || !schoolCode) {
-  throw new Error('NEIS_OFFICE_CODE와 NEIS_SCHOOL_CODE가 필요합니다.');
+if (!apiKey || !officeCode || !schoolCode) {
+  throw new Error('NEIS_API_KEY, NEIS_OFFICE_CODE, NEIS_SCHOOL_CODE가 필요합니다.');
 }
 
 const now = new Date();
@@ -15,6 +16,7 @@ const [year, month, day] = date.split('-');
 const displayDate = `${year}년 ${Number(month)}월 ${Number(day)}일`;
 
 const params = new URLSearchParams({
+  KEY: apiKey,
   Type: 'json',
   ATPT_OFCDC_SC_CODE: officeCode,
   SD_SCHUL_CODE: schoolCode,
