@@ -109,6 +109,8 @@
       --hero-y-reverse: 0px;
       --character-rx: 0deg;
       --character-ry: 0deg;
+      --character-x: 0px;
+      --character-y: 0px;
       position: relative;
       min-height: 760px;
       overflow: hidden;
@@ -168,9 +170,15 @@
       display: block;
       width: 100%;
       height: auto;
-      transform: perspective(900px) rotateX(var(--character-rx)) rotateY(var(--character-ry));
+      transform: perspective(900px) translate3d(var(--character-x), var(--character-y), 0) rotateX(var(--character-rx)) rotateY(var(--character-ry));
       transform-style: preserve-3d;
       transition: transform 0.22s ease-out;
+      will-change: transform;
+    }
+
+    .hero-character-motion {
+      animation: character-float 5.2s 1.4s infinite ease-in-out;
+      transform-origin: 54% 70%;
       will-change: transform;
     }
 
@@ -1210,6 +1218,32 @@
       }
     }
 
+    @keyframes character-float {
+      0%,
+      100% {
+        transform: translate3d(0, 0, 0) rotate(-0.35deg);
+      }
+      45% {
+        transform: translate3d(0, -12px, 0) rotate(0.65deg);
+      }
+      72% {
+        transform: translate3d(0, -5px, 0) rotate(0.1deg);
+      }
+    }
+
+    @keyframes character-float-mobile {
+      0%,
+      100% {
+        transform: translate3d(0, 0, 0) rotate(-0.2deg);
+      }
+      45% {
+        transform: translate3d(0, -7px, 0) rotate(0.35deg);
+      }
+      72% {
+        transform: translate3d(0, -3px, 0) rotate(0deg);
+      }
+    }
+
     @keyframes intro-down {
       from {
         opacity: 0;
@@ -1602,6 +1636,10 @@
         right: 14px;
         width: min(40vw, 150px);
         filter: drop-shadow(0 14px 20px rgba(53, 43, 87, 0.14));
+      }
+
+      .hero-character-motion {
+        animation-name: character-float-mobile;
       }
 
       .hero::before {
@@ -2208,6 +2246,11 @@
       .motion-cursor {
         display: none;
       }
+
+      .hero-character-motion {
+        animation: none;
+        transform: none;
+      }
     }
   </style>
 </head>
@@ -2233,7 +2276,9 @@
       </div>
 
       <div class="hero-character" aria-hidden="true">
-        <img src="../assets/hero-character-clay-alt-01.png" alt="" width="1086" height="1448">
+        <div class="hero-character-motion">
+          <img src="../assets/hero-character-clay-alt-02-hands-fixed.png" alt="" width="1086" height="1448">
+        </div>
       </div>
 
       <div class="hero-content">
@@ -3139,8 +3184,18 @@
 
       const hero = document.querySelector('.hero');
       if (hero && !reduceMotion) {
+        const resetCharacterMotion = () => {
+          hero.style.setProperty('--hero-x', '0px');
+          hero.style.setProperty('--hero-y', '0px');
+          hero.style.setProperty('--hero-x-reverse', '0px');
+          hero.style.setProperty('--hero-y-reverse', '0px');
+          hero.style.setProperty('--character-rx', '0deg');
+          hero.style.setProperty('--character-ry', '0deg');
+          hero.style.setProperty('--character-x', '0px');
+          hero.style.setProperty('--character-y', '0px');
+        };
+
         hero.addEventListener('pointermove', (event) => {
-          if (event.pointerType && event.pointerType !== 'mouse') return;
           const box = hero.getBoundingClientRect();
           const x = ((event.clientX - box.left) / box.width - 0.5) * 22;
           const y = ((event.clientY - box.top) / box.height - 0.5) * 18;
@@ -3150,16 +3205,13 @@
           hero.style.setProperty('--hero-y-reverse', `${(-y * 0.6).toFixed(2)}px`);
           hero.style.setProperty('--character-rx', `${(-y / 18 * 7).toFixed(2)}deg`);
           hero.style.setProperty('--character-ry', `${(x / 22 * 10).toFixed(2)}deg`);
+          hero.style.setProperty('--character-x', `${(x * 1.45).toFixed(2)}px`);
+          hero.style.setProperty('--character-y', `${(y * 0.9).toFixed(2)}px`);
         });
 
-        hero.addEventListener('pointerleave', () => {
-          hero.style.setProperty('--hero-x', '0px');
-          hero.style.setProperty('--hero-y', '0px');
-          hero.style.setProperty('--hero-x-reverse', '0px');
-          hero.style.setProperty('--hero-y-reverse', '0px');
-          hero.style.setProperty('--character-rx', '0deg');
-          hero.style.setProperty('--character-ry', '0deg');
-        });
+        hero.addEventListener('pointerleave', resetCharacterMotion);
+        hero.addEventListener('pointerup', resetCharacterMotion);
+        hero.addEventListener('pointercancel', resetCharacterMotion);
       }
 
       const progress = document.querySelector('.scroll-progress');
