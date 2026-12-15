@@ -1078,6 +1078,56 @@ button.connection-pill:hover {
   background: linear-gradient(transparent 35%, rgba(255, 157, 178, 0.55) 35% 90%, transparent 90%);
 }
 
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 5px;
+  background: rgba(220, 213, 245, 0.48);
+  border: 2px solid var(--ink);
+  border-radius: 12px 18px 11px 16px;
+}
+
+.auth-tab {
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 8px 13px 8px 12px;
+  font-family: var(--hand-font);
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.auth-tab.is-active {
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.auth-panel {
+  display: grid;
+  gap: 15px;
+}
+
+.auth-panel .form-actions {
+  margin-top: 4px;
+}
+
+.approval-note {
+  margin: 0;
+  padding: 13px 14px;
+  color: var(--ink-soft);
+  background: rgba(255, 230, 109, 0.38);
+  border: 2px dashed var(--ink);
+  border-radius: 10px 15px 9px 14px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .dialog-heading {
   display: flex;
   align-items: start;
@@ -1375,7 +1425,9 @@ button.connection-pill:hover {
   }
 
   .week-strip {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 1px;
+    min-width: 0;
     padding: 7px;
     border-radius: 10px 16px 9px 14px;
   }

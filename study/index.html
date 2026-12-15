@@ -9,8 +9,8 @@
       content="오늘 일정과 이번 주 할 일을 한눈에 정리하는 고등학생용 디지털 플래너"
     />
     <title>Plan:D | 나의 스터디 플래너</title>
-    <link rel="stylesheet" href="./style.css?v=20261214-font-fix" />
-    <script src="./app.js?v=20261214-required-only" defer></script>
+    <link rel="stylesheet" href="./style.css?v=20261215-member-auth" />
+    <script src="./app.js?v=20261215-member-auth" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#dashboard">대시보드로 바로가기</a>
@@ -26,9 +26,9 @@
         </a>
 
         <div class="topbar-actions">
-          <button class="connection-pill" id="connection-button" type="button" data-open-connection>
+          <button class="connection-pill" id="connection-button" type="button" data-open-auth>
             <span class="connection-dot" id="connection-dot" aria-hidden="true"></span>
-            <span id="connection-label">시트 연결 필요</span>
+            <span id="connection-label">로그인 필요</span>
           </button>
           <button class="button button-primary" type="button" data-open-form>
             <span aria-hidden="true">＋</span>
@@ -147,44 +147,63 @@
       ＋
     </button>
 
-    <dialog class="schedule-dialog connection-dialog" id="connection-dialog">
-      <form class="schedule-form connection-form" id="connection-form">
+    <dialog class="schedule-dialog connection-dialog" id="auth-dialog">
+      <div class="schedule-form connection-form">
         <div class="dialog-heading">
           <div>
-            <p class="section-kicker">GOOGLE SHEETS</p>
-            <h2>내 일정 시트 연결</h2>
+            <p class="section-kicker">MEMBER ONLY</p>
+            <h2>일정관리 앱 로그인</h2>
           </div>
-          <button class="icon-button" type="button" data-close-connection aria-label="연결창 닫기">×</button>
+          <button class="icon-button" type="button" data-close-auth aria-label="로그인창 닫기">×</button>
         </div>
 
         <p class="connection-description">
-          Apps Script 설정 때 받은 관리용 키를 입력해 주세요. 키는 이 브라우저에만 저장되며 GitHub나 코드에는 들어가지 않습니다. 공용 기기에서는 사용 후 연결을 해제해 주세요.
+          관리자가 승인한 회원만 전체 일정을 보고 등록할 수 있습니다.
         </p>
 
-        <div class="field field-full">
-          <label for="schedule-api-key">관리용 키</label>
-          <input
-            id="schedule-api-key"
-            name="apiKey"
-            type="password"
-            minlength="32"
-            autocomplete="off"
-            required
-            placeholder="Script Properties의 SCHEDULE_API_KEY"
-          />
+        <div class="auth-tabs" role="tablist" aria-label="회원 인증 방식">
+          <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true" aria-controls="login-panel" data-auth-tab="login">로그인</button>
+          <button class="auth-tab" id="signup-tab" type="button" role="tab" aria-selected="false" aria-controls="signup-panel" data-auth-tab="signup">회원가입</button>
         </div>
 
-        <p class="connection-help" id="connection-help">
-          관리용 키는 다른 사람에게 알려 주거나 GitHub에 올리지 마세요.
-        </p>
+        <form class="auth-panel" id="login-panel" role="tabpanel" aria-labelledby="login-tab">
+          <div class="field field-full">
+            <label for="login-member-id">아이디</label>
+            <input id="login-member-id" name="memberId" type="text" minlength="4" maxlength="30" autocomplete="username" required placeholder="가입한 아이디" />
+          </div>
+          <div class="field field-full">
+            <label for="login-password">비밀번호</label>
+            <input id="login-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="current-password" required placeholder="8자 이상" />
+          </div>
+          <div class="form-actions">
+            <button class="button button-danger is-hidden" id="logout-button" type="button">로그아웃</button>
+            <span class="action-spacer"></span>
+            <button class="button button-primary" id="login-button" type="submit">로그인</button>
+          </div>
+        </form>
 
-        <div class="form-actions">
-          <button class="button button-danger is-hidden" id="disconnect-button" type="button">연결 해제</button>
-          <span class="action-spacer"></span>
-          <button class="button button-ghost" type="button" data-close-connection>취소</button>
-          <button class="button button-primary" id="connect-button" type="submit">연결하기</button>
-        </div>
-      </form>
+        <form class="auth-panel is-hidden" id="signup-panel" role="tabpanel" aria-labelledby="signup-tab">
+          <div class="field field-full">
+            <label for="signup-display-name">표시 이름</label>
+            <input id="signup-display-name" name="displayName" type="text" maxlength="20" autocomplete="name" required placeholder="앱에서 사용할 이름" />
+          </div>
+          <div class="field field-full">
+            <label for="signup-member-id">아이디</label>
+            <input id="signup-member-id" name="memberId" type="text" minlength="4" maxlength="30" pattern="[A-Za-z0-9._-]+" autocomplete="username" required placeholder="영문·숫자 4~30자" />
+          </div>
+          <div class="field field-full">
+            <label for="signup-password">비밀번호</label>
+            <input id="signup-password" name="password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required placeholder="8자 이상" />
+          </div>
+          <p class="approval-note"><strong>가입 후 관리자에게 승인 요청 메일이 전송됩니다.</strong><br />관리자가 구글 시트의 회원 상태를 ‘승인’으로 바꾼 뒤 로그인해 주세요.</p>
+          <div class="form-actions">
+            <span class="action-spacer"></span>
+            <button class="button button-primary" id="signup-button" type="submit">승인 요청하기</button>
+          </div>
+        </form>
+
+        <p class="connection-help" id="auth-help">처음이라면 회원가입 후 관리자 승인을 기다려 주세요.</p>
+      </div>
     </dialog>
 
     <dialog class="schedule-dialog" id="schedule-dialog">

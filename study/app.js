@@ -8,12 +8,13 @@ const TYPE_META = {
 
 const DAY_NAMES = ["일", "월", "화", "수", "목", "금", "토"];
 const SCHEDULE_API_URL = "https://script.google.com/macros/s/AKfycbx9xsjYh3dnLCrZN6Ta8nlB8AHDpiQQ32DNfENSXC9QHR6mUkMZGi2zCLsIwMlMaueL/exec";
-const API_KEY_STORAGE_NAME = "plan-d-schedule-api-key";
+const SESSION_STORAGE_NAME = "plan-d-member-session";
 const today = startOfDay(new Date());
 let schedules = [];
 let activeFilter = "all";
 let toastTimer;
-let memoryApiKey = "";
+let memorySessionToken = "";
+let currentMember = null;
 
 const elements = {
   todayLabel: document.querySelector("#today-label"),
@@ -36,12 +37,13 @@ const elements = {
   deleteButton: document.querySelector("#delete-button"),
   connectionButton: document.querySelector("#connection-button"),
   connectionLabel: document.querySelector("#connection-label"),
-  connectionDialog: document.querySelector("#connection-dialog"),
-  connectionForm: document.querySelector("#connection-form"),
-  connectionHelp: document.querySelector("#connection-help"),
-  apiKeyInput: document.querySelector("#schedule-api-key"),
-  connectButton: document.querySelector("#connect-button"),
-  disconnectButton: document.querySelector("#disconnect-button"),
+  authDialog: document.querySelector("#auth-dialog"),
+  loginForm: document.querySelector("#login-panel"),
+  signupForm: document.querySelector("#signup-panel"),
+  authHelp: document.querySelector("#auth-help"),
+  loginButton: document.querySelector("#login-button"),
+  signupButton: document.querySelector("#signup-button"),
+  logoutButton: document.querySelector("#logout-button"),
   toast: document.querySelector("#toast"),
 };
 
@@ -53,20 +55,21 @@ async function initialize() {
   renderDashboard();
   setDefaultFormDates();
   bindEvents();
-  updateConnectionState(getApiKey() ? "loading" : "disconnected");
+  updateConnectionState(getSessionToken() ? "loading" : "disconnected");
 
-  if (getApiKey()) {
+  if (getSessionToken() && await restoreSession()) {
     await loadSchedules();
   } else {
-    window.setTimeout(openConnectionDialog, 350);
+    clearSession();
+    window.setTimeout(openAuthDialog, 350);
   }
 }
 
 function bindEvents() {
   document.querySelectorAll("[data-open-form]").forEach((button) => {
     button.addEventListener("click", () => {
-      if (!getApiKey()) {
-        openConnectionDialog();
+      if (!getSessionToken() || !currentMember) {
+        openAuthDialog();
         return;
       }
       openScheduleForm();
@@ -77,12 +80,16 @@ function bindEvents() {
     button.addEventListener("click", closeScheduleForm);
   });
 
-  document.querySelectorAll("[data-open-connection]").forEach((button) => {
-    button.addEventListener("click", openConnectionDialog);
+  document.querySelectorAll("[data-open-auth]").forEach((button) => {
+    button.addEventListener("click", openAuthDialog);
   });
 
-  document.querySelectorAll("[data-close-connection]").forEach((button) => {
-    button.addEventListener("click", closeConnectionDialog);
+  document.querySelectorAll("[data-close-auth]").forEach((button) => {
+    button.addEventListener("click", closeAuthDialog);
+  });
+
+  document.querySelectorAll("[data-auth-tab]").forEach((button) => {
+    button.addEventListener("click", () => setAuthTab(button.dataset.authTab));
   });
 
   document.querySelectorAll("[data-filter]").forEach((button) => {
@@ -97,8 +104,9 @@ function bindEvents() {
 
   elements.form.addEventListener("submit", handleFormSubmit);
   elements.deleteButton.addEventListener("click", deleteCurrentSchedule);
-  elements.connectionForm.addEventListener("submit", handleConnectionSubmit);
-  elements.disconnectButton.addEventListener("click", disconnectScheduleApi);
+  elements.loginForm.addEventListener("submit", handleLoginSubmit);
+  elements.signupForm.addEventListener("submit", handleSignupSubmit);
+  elements.logoutButton.addEventListener("click", logoutMember);
 
   elements.weekList.addEventListener("click", (event) => {
     const completeButton = event.target.closest("[data-complete-id]");
@@ -120,8 +128,11 @@ function bindEvents() {
     if (event.target === elements.dialog) closeScheduleForm();
   });
 
-  elements.connectionDialog.addEventListener("click", (event) => {
-    if (event.target === elements.connectionDialog) closeConnectionDialog();
+  elements.authDialog.addEventListener("click", (event) => {
+    if (event.target === elements.authDialog && currentMember) closeAuthDialog();
+  });
+  elements.authDialog.addEventListener("cancel", (event) => {
+    if (!currentMember) event.preventDefault();
   });
 }
 
@@ -178,12 +189,12 @@ async function loadSchedules() {
     renderDashboard();
     updateConnectionState("disconnected");
 
-    if (error.code === "UNAUTHORIZED") {
-      clearApiKey();
-      openConnectionDialog();
-      setConnectionError("관리용 키가 올바르지 않습니다. Script Properties 값을 다시 확인해 주세요.");
+    if (isAuthenticationError(error)) {
+      clearSession();
+      openAuthDialog();
+      setAuthError(error.message || "로그인이 필요합니다.");
     } else {
-      setConnectionError(error.message || "구글 시트에서 일정을 불러오지 못했습니다.");
+      setAuthError(error.message || "구글 시트에서 일정을 불러오지 못했습니다.");
       showToast(error.message || "일정을 불러오지 못했습니다.");
     }
     return false;
@@ -406,10 +417,10 @@ async function handleFormSubmit(event) {
     showToast(id ? "일정을 수정하고 구글 시트에 저장했어요." : "일정을 구글 시트에 저장했어요.");
   } catch (error) {
     showToast(error.message || "일정을 저장하지 못했습니다.");
-    if (error.code === "UNAUTHORIZED") {
-      clearApiKey();
+    if (isAuthenticationError(error)) {
+      clearSession();
       closeScheduleForm();
-      openConnectionDialog();
+      openAuthDialog();
     }
   } finally {
     setScheduleFormBusy(false);
@@ -466,50 +477,131 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => elements.toast.classList.remove("is-visible"), 2800);
 }
 
-function openConnectionDialog() {
-  elements.connectionForm.reset();
-  elements.connectionHelp.textContent = getApiKey()
-    ? "새 관리용 키를 입력하면 현재 연결을 바꿀 수 있습니다."
-    : "관리용 키는 다른 사람에게 알려 주거나 GitHub에 올리지 마세요.";
-  elements.connectionHelp.classList.remove("is-error");
-  elements.disconnectButton.classList.toggle("is-hidden", !getApiKey());
-  if (!elements.connectionDialog.open) elements.connectionDialog.showModal();
-  requestAnimationFrame(() => elements.apiKeyInput.focus());
+function openAuthDialog() {
+  elements.authHelp.textContent = currentMember
+    ? `${currentMember.displayName} 님으로 로그인되어 있습니다.`
+    : "처음이라면 회원가입 후 관리자 승인을 기다려 주세요.";
+  elements.authHelp.classList.remove("is-error");
+  elements.logoutButton.classList.toggle("is-hidden", !currentMember);
+  setAuthTab("login");
+  if (!elements.authDialog.open) elements.authDialog.showModal();
+  requestAnimationFrame(() => elements.loginForm.elements.memberId.focus());
 }
 
-function closeConnectionDialog() {
-  elements.connectionDialog.close();
+function closeAuthDialog() {
+  if (!currentMember) return;
+  elements.authDialog.close();
 }
 
-async function handleConnectionSubmit(event) {
+function setAuthTab(tabName) {
+  const isLogin = tabName !== "signup";
+  elements.loginForm.classList.toggle("is-hidden", !isLogin);
+  elements.signupForm.classList.toggle("is-hidden", isLogin);
+  document.querySelectorAll("[data-auth-tab]").forEach((button) => {
+    const isActive = button.dataset.authTab === (isLogin ? "login" : "signup");
+    button.classList.toggle("is-active", isActive);
+    button.setAttribute("aria-selected", String(isActive));
+  });
+  elements.authHelp.textContent = isLogin
+    ? "승인이 완료된 아이디로 로그인해 주세요."
+    : "가입 요청은 구글 시트에 저장되며 관리자 승인 후 로그인할 수 있습니다.";
+  elements.authHelp.classList.remove("is-error");
+  requestAnimationFrame(() => {
+    const form = isLogin ? elements.loginForm : elements.signupForm;
+    form.elements[0]?.focus();
+  });
+}
+
+async function handleLoginSubmit(event) {
   event.preventDefault();
-  if (!elements.connectionForm.reportValidity()) return;
+  if (!elements.loginForm.reportValidity()) return;
+  const formData = new FormData(elements.loginForm);
+  setAuthBusy(true, "login");
 
-  const key = elements.apiKeyInput.value.trim();
-  setApiKey(key);
-  setConnectionBusy(true);
-  const connected = await loadSchedules();
-  setConnectionBusy(false);
-
-  if (connected) {
-    closeConnectionDialog();
-    showToast("구글 시트와 연결했어요.");
+  try {
+    const data = await sendApiRequest("login", {
+      data: {
+        memberId: String(formData.get("memberId") || "").trim(),
+        password: String(formData.get("password") || ""),
+      },
+    }, false);
+    setSession(data.sessionToken, data.member);
+    updateConnectionState("connected");
+    elements.loginForm.reset();
+    closeAuthDialog();
+    await loadSchedules();
+    showToast(`${data.member.displayName} 님, 로그인했어요.`);
+  } catch (error) {
+    setAuthError(error.message || "로그인하지 못했습니다.");
+  } finally {
+    setAuthBusy(false, "login");
   }
 }
 
-function disconnectScheduleApi() {
-  clearApiKey();
+async function handleSignupSubmit(event) {
+  event.preventDefault();
+  if (!elements.signupForm.reportValidity()) return;
+  const formData = new FormData(elements.signupForm);
+  setAuthBusy(true, "signup");
+
+  try {
+    const data = await sendApiRequest("signup", {
+      data: {
+        displayName: String(formData.get("displayName") || "").trim(),
+        memberId: String(formData.get("memberId") || "").trim(),
+        password: String(formData.get("password") || ""),
+      },
+    }, false);
+    elements.signupForm.reset();
+    setAuthTab("login");
+    elements.loginForm.elements.memberId.value = data.member.memberId;
+    elements.authHelp.textContent = data.message || "가입 요청을 저장했습니다. 관리자 승인을 기다려 주세요.";
+    showToast("회원가입 요청을 저장했어요.");
+  } catch (error) {
+    setAuthError(error.message || "회원가입 요청을 저장하지 못했습니다.");
+  } finally {
+    setAuthBusy(false, "signup");
+  }
+}
+
+async function restoreSession() {
+  try {
+    const data = await sendApiRequest("session");
+    currentMember = data.member;
+    updateConnectionState("connected");
+    return true;
+  } catch (error) {
+    clearSession();
+    return false;
+  }
+}
+
+async function logoutMember() {
+  setAuthBusy(true, "login");
+  try {
+    await sendApiRequest("logout");
+  } catch (error) {
+    // 서버 연결이 끊겨도 이 기기의 로그인 정보는 지웁니다.
+  }
+  clearSession();
   schedules = [];
   renderDashboard();
   updateConnectionState("disconnected");
-  closeConnectionDialog();
-  showToast("이 기기의 시트 연결을 해제했어요.");
+  elements.authDialog.close();
+  window.setTimeout(openAuthDialog, 100);
+  setAuthBusy(false, "login");
+  showToast("로그아웃했어요.");
 }
 
-function setConnectionBusy(isBusy) {
-  elements.apiKeyInput.disabled = isBusy;
-  elements.connectButton.disabled = isBusy;
-  elements.connectButton.textContent = isBusy ? "연결 중…" : "연결하기";
+function setAuthBusy(isBusy, target) {
+  const form = target === "signup" ? elements.signupForm : elements.loginForm;
+  form.querySelectorAll("button, input").forEach((control) => {
+    control.disabled = isBusy;
+  });
+  const button = target === "signup" ? elements.signupButton : elements.loginButton;
+  button.textContent = isBusy
+    ? target === "signup" ? "요청 중…" : "로그인 중…"
+    : target === "signup" ? "승인 요청하기" : "로그인";
 }
 
 function setScheduleFormBusy(isBusy) {
@@ -522,66 +614,60 @@ function updateConnectionState(state) {
   elements.connectionButton.classList.toggle("is-connected", state === "connected");
   elements.connectionButton.classList.toggle("is-loading", state === "loading");
   elements.connectionLabel.textContent = state === "connected"
-    ? "구글 시트 연결됨"
+    ? `${currentMember?.displayName || "회원"} 님`
     : state === "loading"
-      ? "일정 불러오는 중"
-      : "시트 연결 필요";
+      ? "로그인 확인 중"
+      : "로그인 필요";
 }
 
-function setConnectionError(message) {
-  elements.connectionHelp.textContent = message;
-  elements.connectionHelp.classList.add("is-error");
+function setAuthError(message) {
+  elements.authHelp.textContent = message;
+  elements.authHelp.classList.add("is-error");
 }
 
-function getApiKey() {
+function getSessionToken() {
   try {
-    const savedKey = window.localStorage.getItem(API_KEY_STORAGE_NAME);
-    if (savedKey) return savedKey;
-
-    const previousSessionKey = window.sessionStorage.getItem(API_KEY_STORAGE_NAME);
-    if (previousSessionKey) {
-      window.localStorage.setItem(API_KEY_STORAGE_NAME, previousSessionKey);
-      window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
-      return previousSessionKey;
-    }
-
-    return memoryApiKey;
+    return window.localStorage.getItem(SESSION_STORAGE_NAME) || memorySessionToken;
   } catch (error) {
-    return memoryApiKey;
+    return memorySessionToken;
   }
 }
 
-function setApiKey(value) {
-  memoryApiKey = String(value || "");
+function setSession(token, member) {
+  memorySessionToken = String(token || "");
+  currentMember = member || null;
   try {
-    window.localStorage.setItem(API_KEY_STORAGE_NAME, memoryApiKey);
-    window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
+    window.localStorage.setItem(SESSION_STORAGE_NAME, memorySessionToken);
   } catch (error) {
     // file:// 미리보기처럼 저장소를 쓸 수 없는 환경에서는 메모리에만 보관합니다.
   }
 }
 
-function clearApiKey() {
-  memoryApiKey = "";
+function clearSession() {
+  memorySessionToken = "";
+  currentMember = null;
   try {
-    window.localStorage.removeItem(API_KEY_STORAGE_NAME);
-    window.sessionStorage.removeItem(API_KEY_STORAGE_NAME);
+    window.localStorage.removeItem(SESSION_STORAGE_NAME);
   } catch (error) {
     // 저장소를 쓸 수 없는 환경에서는 메모리 값만 비웁니다.
   }
 }
 
 async function sendPrivateRequest(action, payload = {}) {
-  const apiKey = getApiKey();
-  if (!apiKey) {
-    throw createApiError("API_KEY_REQUIRED", "구글 시트 연결이 필요합니다.");
+  return sendApiRequest(action, payload, true);
+}
+
+async function sendApiRequest(action, payload = {}, requiresAuth = true) {
+  const sessionToken = getSessionToken();
+  if (requiresAuth && !sessionToken) {
+    throw createApiError("LOGIN_REQUIRED", "로그인이 필요합니다.");
   }
 
   const requestId = createRequestId();
   const requestBody = {
     action,
     requestId,
-    apiKey,
+    ...(sessionToken ? { sessionToken } : {}),
     ...payload,
   };
 
@@ -601,12 +687,17 @@ async function sendPrivateRequest(action, payload = {}) {
   try {
     return await waitForRequestResult(requestId);
   } catch (error) {
-    if (error.code === "UNAUTHORIZED") {
-      clearApiKey();
+    if (isAuthenticationError(error)) {
+      clearSession();
       updateConnectionState("disconnected");
     }
     throw error;
   }
+}
+
+function isAuthenticationError(error) {
+  return ["UNAUTHORIZED", "LOGIN_REQUIRED", "SESSION_EXPIRED", "ACCOUNT_BLOCKED", "ACCOUNT_NOT_FOUND"]
+    .includes(error && error.code);
 }
 
 async function waitForRequestResult(requestId) {
